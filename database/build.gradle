@@ -50,8 +50,7 @@ dependencies {
     annotationProcessor libs.androidx.room.compiler
     implementation libs.androidx.lifecycle.livedata
 
-    implementation libs.androidx.appcompat
-    implementation libs.google.material.legacy
+    implementation libs.androidx.annotation
     testImplementation libs.junit
     testImplementation libs.robolectric
     androidTestImplementation libs.androidx.test.ext.junit

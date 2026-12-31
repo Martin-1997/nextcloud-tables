@@ -48,7 +48,6 @@ dependencies {
     implementation libs.androidx.preference
     implementation libs.androidx.room.runtime
     implementation libs.androidx.work.runtime
-    implementation libs.google.material.legacy
 
     testImplementation libs.junit
     testImplementation libs.robolectric

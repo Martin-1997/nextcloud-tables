@@ -79,13 +79,6 @@ public interface TableDao extends GenericDao<Table> {
     Table getTable(long id);
 
     @Query("""
-            SELECT t.id
-            FROM `Table` t
-            WHERE t.accountId = :accountId
-            """)
-    List<Long> getTableIdsPerAccounts(long accountId);
-
-    @Query("""
             SELECT remoteId
             FROM `Table`
             WHERE id = :id
@@ -100,15 +93,6 @@ public interface TableDao extends GenericDao<Table> {
             ORDER by t.title
             """)
     LiveData<Table> getNotDeletedTable$(long id);
-
-    @Query("""
-            SELECT t.id
-            FROM `Table` t
-            WHERE t.accountId = :accountId
-            AND t.status IS NOT 'LOCAL_DELETED'
-            LIMIT 1
-            """)
-    Long getAnyNotDeletedTableId(long accountId);
 
     @Query("""
             SELECT t.*
