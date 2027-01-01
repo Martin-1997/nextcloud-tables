@@ -34,13 +34,13 @@ abstract class AbstractSyncAdapter<TParentEntity extends AbstractEntity> impleme
     @Nullable
     protected final SyncStatusReporter reporter;
 
-    protected AbstractSyncAdapter(@NonNull Context context,
+    protected AbstractSyncAdapter(@NonNull SyncEnvironment environment,
                                   @Nullable SyncStatusReporter reporter) {
-        this.context = context.getApplicationContext();
-        this.db = TablesDatabase.getInstance(this.context);
+        this.context = environment.context().getApplicationContext();
+        this.db = environment.db();
         this.serverErrorHandler = new ServerErrorHandler(this.context);
         this.workExecutor = SharedExecutors.getCPUExecutor();
-        this.requestHelper = new RequestHelper(this.context);
+        this.requestHelper = environment.requestHelper();
         this.reporter = reporter;
     }
 

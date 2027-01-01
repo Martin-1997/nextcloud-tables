@@ -2,8 +2,6 @@ package it.niedermann.nextcloud.tables.repository.sync.treesync;
 
 import static java.util.concurrent.CompletableFuture.allOf;
 
-import android.content.Context;
-
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
@@ -21,23 +19,23 @@ class AccountSyncAdapter extends AbstractSyncAdapter<Account> {
     private final SyncAdapter<Account> userSyncAdapter;
     private final SyncAdapter<Account> tableSyncAdapter;
 
-    public AccountSyncAdapter(@NonNull Context context,
+    public AccountSyncAdapter(@NonNull SyncEnvironment environment,
                               @Nullable SyncStatusReporter reporter) {
-        this(context, reporter,
-                new CapabilitiesSyncAdapter(context, reporter),
-                new UserSyncAdapter(context, reporter),
-                new TableSyncAdapter(context, reporter),
-                new SearchProviderSyncAdapter(context, reporter));
+        this(environment, reporter,
+                new CapabilitiesSyncAdapter(environment, reporter),
+                new UserSyncAdapter(environment, reporter),
+                new TableSyncAdapter(environment, reporter),
+                new SearchProviderSyncAdapter(environment, reporter));
     }
 
-    private AccountSyncAdapter(@NonNull Context context,
+    private AccountSyncAdapter(@NonNull SyncEnvironment environment,
                                @Nullable SyncStatusReporter reporter,
                                @NonNull SyncAdapter<Account> capabilitiesSyncAdapter,
                                @NonNull SyncAdapter<Account> userSyncAdapter,
                                @NonNull SyncAdapter<Account> tableSyncAdapters,
                                @NonNull SyncAdapter<Account> searchProviderSyncAdapter
     ) {
-        super(context, reporter);
+        super(environment, reporter);
         this.capabilitiesSyncAdapter = capabilitiesSyncAdapter;
         this.userSyncAdapter = userSyncAdapter;
         this.tableSyncAdapter = tableSyncAdapters;

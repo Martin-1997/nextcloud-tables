@@ -26,10 +26,16 @@ public class TablesV2ApiProvider<T> extends ApiProvider<T> {
     public TablesV2ApiProvider(@NonNull Context context,
                                @NonNull Account account,
                                @NonNull Class<T> clazz) throws NextcloudFilesAppAccountNotFoundException {
-        this(context, account, clazz, new GsonBuilder()
+        this(context, account, clazz, createGsonBuilder());
+    }
+
+    /// @return configuration to serialize and deserialize everything that belongs to this API
+    @NonNull
+    public static GsonBuilder createGsonBuilder() {
+        return new GsonBuilder()
                 .registerTypeAdapter(Instant.class, new InstantV2Adapter(TablesV2API.FORMATTER_PROPERTIES_DATE_TIME))
                 .registerTypeAdapter(EUserGroupTypeV2Dto.class, new EUserGroupV2Adapter())
-                .registerTypeAdapter(ENodeTypeV2Dto.class, new ENodeTypeV2Adapter()));
+                .registerTypeAdapter(ENodeTypeV2Dto.class, new ENodeTypeV2Adapter());
     }
 
     private TablesV2ApiProvider(@NonNull Context context,

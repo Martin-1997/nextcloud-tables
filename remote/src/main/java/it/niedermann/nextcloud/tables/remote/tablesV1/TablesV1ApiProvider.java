@@ -31,11 +31,17 @@ public class TablesV1ApiProvider<T> extends ApiProvider<T> {
     public TablesV1ApiProvider(@NonNull Context context,
                                @NonNull Account account,
                                @NonNull Class<T> clazz) throws NextcloudFilesAppAccountNotFoundException {
-        this(context, account, clazz, new GsonBuilder()
+        this(context, account, clazz, createGsonBuilder());
+    }
+
+    /// @return configuration to serialize and deserialize everything that belongs to this API
+    @NonNull
+    public static GsonBuilder createGsonBuilder() {
+        return new GsonBuilder()
                 .registerTypeAdapter(Instant.class, new InstantV1Adapter(TablesV1API.FORMATTER_PROPERTIES_DATE_TIME))
                 .registerTypeAdapter(Boolean.class, new BooleanV1Adapter())
                 .registerTypeAdapter(EUserGroupTypeV1Dto.class, new EUserGroupTypeV1Adapter())
-                .registerTypeAdapter(TypeTokens.Lists.UserGroupV1Dto, new UserGroupV1ListAdapter()));
+                .registerTypeAdapter(TypeTokens.Lists.UserGroupV1Dto, new UserGroupV1ListAdapter());
     }
 
     private TablesV1ApiProvider(@NonNull Context context,

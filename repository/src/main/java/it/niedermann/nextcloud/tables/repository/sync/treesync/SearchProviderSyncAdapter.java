@@ -1,6 +1,5 @@
 package it.niedermann.nextcloud.tables.repository.sync.treesync;
 
-import android.content.Context;
 import android.util.Pair;
 
 import androidx.annotation.NonNull;
@@ -24,15 +23,15 @@ class SearchProviderSyncAdapter extends AbstractPullOnlySyncAdapter {
 
     private final RemoteMapper<OcsSearchProvider, SearchProvider> searchProviderMapper;
 
-    public SearchProviderSyncAdapter(@NonNull Context context,
+    public SearchProviderSyncAdapter(@NonNull SyncEnvironment environment,
                                      @Nullable SyncStatusReporter reporter) {
-        this(context, reporter, OcsSearchProviderMapper.INSTANCE);
+        this(environment, reporter, OcsSearchProviderMapper.INSTANCE);
     }
 
-    public SearchProviderSyncAdapter(@NonNull Context context,
+    public SearchProviderSyncAdapter(@NonNull SyncEnvironment environment,
                                      @Nullable SyncStatusReporter reporter,
                                      @NonNull RemoteMapper<OcsSearchProvider, SearchProvider> searchProviderMapper) {
-        super(context, reporter);
+        super(environment, reporter);
         this.searchProviderMapper = searchProviderMapper;
     }
 

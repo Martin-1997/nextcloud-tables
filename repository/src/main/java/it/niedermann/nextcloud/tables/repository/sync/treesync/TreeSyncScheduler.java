@@ -163,7 +163,7 @@ public class TreeSyncScheduler implements SyncScheduler {
                                                 @Nullable SyncStatusReporter reporter) {
         return runAsync(() -> logger.info("Start " + account.getAccountName()), workExecutor)
 
-                .thenApplyAsync(v -> new AccountSyncAdapter(context, reporter), workExecutor)
+                .thenApplyAsync(v -> new AccountSyncAdapter(SyncEnvironment.of(context), reporter), workExecutor)
                 .thenComposeAsync(accountSyncAdapter -> completedFuture(null)
 
                         .thenComposeAsync(v -> pushLocalChanges(accountSyncAdapter, account), workExecutor)

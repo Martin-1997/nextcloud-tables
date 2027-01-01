@@ -2,8 +2,6 @@ package it.niedermann.nextcloud.tables.repository.sync.treesync;
 
 import static java.util.concurrent.CompletableFuture.completedFuture;
 
-import android.content.Context;
-
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
@@ -14,9 +12,9 @@ import it.niedermann.nextcloud.tables.repository.sync.report.SyncStatusReporter;
 
 abstract class AbstractPullOnlySyncAdapter extends AbstractSyncAdapter<Account> {
 
-    protected AbstractPullOnlySyncAdapter(@NonNull Context context,
+    protected AbstractPullOnlySyncAdapter(@NonNull SyncEnvironment environment,
                                           @Nullable SyncStatusReporter reporter) {
-        super(context, reporter);
+        super(environment, reporter);
     }
 
     @NonNull

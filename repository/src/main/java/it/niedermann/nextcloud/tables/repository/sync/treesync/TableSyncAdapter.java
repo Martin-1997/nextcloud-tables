@@ -6,8 +6,6 @@ import static java.util.concurrent.CompletableFuture.runAsync;
 import static java.util.concurrent.CompletableFuture.supplyAsync;
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
-import android.content.Context;
-
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
@@ -42,17 +40,17 @@ class TableSyncAdapter extends AbstractSyncAdapter<Account> {
     private final SyncAdapter<Table> rowSyncAdapter;
     private final RemoteMapper<TableV2Dto, Table> tableMapper;
 
-    protected TableSyncAdapter(@NonNull Context context,
+    protected TableSyncAdapter(@NonNull SyncEnvironment environment,
                                @Nullable SyncStatusReporter reporter) {
-        this(context, reporter, TableV2Mapper.INSTANCE, new ColumnSyncAdapter(context, reporter), new RowSyncAdapter(context, reporter));
+        this(environment, reporter, TableV2Mapper.INSTANCE, new ColumnSyncAdapter(environment, reporter), new RowSyncAdapter(environment, reporter));
     }
 
-    private TableSyncAdapter(@NonNull Context context,
+    private TableSyncAdapter(@NonNull SyncEnvironment environment,
                              @Nullable SyncStatusReporter reporter,
                              @NonNull RemoteMapper<TableV2Dto, Table> tableMapper,
                              @NonNull SyncAdapter<Table> columnSyncAdapter,
                              @NonNull SyncAdapter<Table> rowSyncAdapter) {
-        super(context, reporter);
+        super(environment, reporter);
         this.tableMapper = tableMapper;
         this.columnSyncAdapter = columnSyncAdapter;
         this.rowSyncAdapter = rowSyncAdapter;

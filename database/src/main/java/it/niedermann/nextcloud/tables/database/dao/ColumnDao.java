@@ -26,7 +26,7 @@ public interface ColumnDao extends GenericDao<Column> {
     List<Column> getColumns();
 
     @Query("""
-            SELECT t.*
+            SELECT DISTINCT t.*
             FROM `Table` t
             INNER JOIN `Column` c
             ON t.id = c.tableId
@@ -39,7 +39,7 @@ public interface ColumnDao extends GenericDao<Column> {
     List<Table> getUnchangedTablesHavingLocallyCreatedColumns(long accountId);
 
     @Query("""
-            SELECT t.*
+            SELECT DISTINCT t.*
             FROM `Table` t
             INNER JOIN `Column` c ON t.id = c.tableId
             WHERE t.accountId = :accountId
@@ -51,7 +51,7 @@ public interface ColumnDao extends GenericDao<Column> {
     List<Table> getUnchangedTablesHavingLocallyEditedColumnsOrChangedOrDeletedSelectionOptions(long accountId);
 
     @Query("""
-            SELECT t.*
+            SELECT DISTINCT t.*
             FROM `Table` t
             INNER JOIN `Column` c
             ON t.id = c.tableId

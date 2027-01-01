@@ -7,8 +7,6 @@ import static java.util.concurrent.CompletableFuture.runAsync;
 import static java.util.concurrent.CompletableFuture.supplyAsync;
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
-import android.content.Context;
-
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
@@ -51,20 +49,20 @@ class ColumnSyncAdapter extends AbstractSyncAdapter<Table> {
     private final RemoteMapper<ColumnV2Dto, FullColumn> columnRequestMapper;
     private final Function<FullColumn, ColumnRequestV1Dto> columnRequestV1Mapper;
 
-    public ColumnSyncAdapter(@NonNull Context context,
+    public ColumnSyncAdapter(@NonNull SyncEnvironment environment,
                              @Nullable SyncStatusReporter reporter) {
-        this(context, reporter,
+        this(environment, reporter,
                 new DataTypeCreatorServiceRegistry(),
                 new ColumnV2Mapper(),
                 new ColumnRequestV1Mapper());
     }
 
-    private ColumnSyncAdapter(@NonNull Context context,
+    private ColumnSyncAdapter(@NonNull SyncEnvironment environment,
                               @Nullable SyncStatusReporter reporter,
                               @NonNull DataTypeServiceRegistry<ColumnCreator> columnCreator,
                               @NonNull RemoteMapper<ColumnV2Dto, FullColumn> columnRequestMapper,
                               @NonNull Function<FullColumn, ColumnRequestV1Dto> columnRequestV1Mapper) {
-        super(context, reporter);
+        super(environment, reporter);
         this.columnCreator = columnCreator;
         this.columnRequestMapper = columnRequestMapper;
         this.columnRequestV1Mapper = columnRequestV1Mapper;
@@ -133,7 +131,7 @@ class ColumnSyncAdapter extends AbstractSyncAdapter<Table> {
                 .thenComposeAsync(CompletableFuture::allOf, workExecutor);
     }
 
-    private @NonNull CompletableFuture<Response<RemoteDto>> deleteRemote(@NonNull Account account, @NonNull Table table, @NonNull FullColumn fullColumn) {
+    private @NonNull CompletableFuture<Response<UpdateColumnResponseV1Dto>> deleteRemote(@NonNull Account account, @NonNull Table table, @NonNull FullColumn fullColumn) {
         final var remoteId = fullColumn.getColumn().getRemoteId();
         return checkRemoteIdNotNull(remoteId)
                 .thenComposeAsync(v -> requestHelper.executeTablesV1Request(account, api -> api.deleteColumn(requireNonNull(remoteId))), workExecutor);

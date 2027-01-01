@@ -1,22 +1,57 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto">
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <data />
 
-    <com.evrencoskun.tableview.TableView
-        android:id="@+id/tableView"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="top"
-        android:background="?attr/colorSurface"
-        app:allow_click_inside_cell="true"
-        app:allow_click_inside_column_header="true"
-        app:column_header_height="@dimen/table_view_cell_height"
-        app:row_header_width="@dimen/table_view_row_header_width"
-        app:selected_color="?attr/colorSecondaryContainer"
-        app:separator_color="?attr/colorOutlineVariant"
-        app:shadow_color="?attr/colorSurface"
-        app:show_horizontal_separator="false"
-        app:unselected_color="?attr/colorSurface" />
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:id="@+id/conflicts"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?attr/colorErrorContainer"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="@dimen/spacer_2x"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <TextView
+                android:id="@+id/conflictsText"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textColor="?attr/colorOnErrorContainer"
+                tools:text="2 changes need your decision" />
+
+            <Button
+                android:id="@+id/conflictsResolve"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/conflict_resolve"
+                android:textColor="?attr/colorOnErrorContainer" />
+        </LinearLayout>
+
+        <com.evrencoskun.tableview.TableView
+            android:id="@+id/tableView"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top"
+            android:background="?attr/colorSurface"
+            app:allow_click_inside_cell="true"
+            app:allow_click_inside_column_header="true"
+            app:column_header_height="@dimen/table_view_cell_height"
+            app:row_header_width="@dimen/table_view_row_header_width"
+            app:selected_color="?attr/colorSecondaryContainer"
+            app:separator_color="?attr/colorOutlineVariant"
+            app:shadow_color="?attr/colorSurface"
+            app:show_horizontal_separator="false"
+            app:unselected_color="?attr/colorSurface" />
+    </LinearLayout>
 </layout>

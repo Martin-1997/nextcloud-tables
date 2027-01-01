@@ -1,6 +1,5 @@
 package it.niedermann.nextcloud.tables.repository.sync.treesync;
 
-import android.content.Context;
 import android.graphics.Color;
 
 import androidx.annotation.NonNull;
@@ -26,15 +25,15 @@ class CapabilitiesSyncAdapter extends AbstractPullOnlySyncAdapter {
 
     private final RemoteMapper<OcsCapabilitiesResponse.OcsVersion, Version> versionMapper;
 
-    public CapabilitiesSyncAdapter(@NonNull Context context,
+    public CapabilitiesSyncAdapter(@NonNull SyncEnvironment environment,
                                    @Nullable SyncStatusReporter reporter) {
-        this(context, reporter, OcsVersionMapper.INSTANCE);
+        this(environment, reporter, OcsVersionMapper.INSTANCE);
     }
 
-    public CapabilitiesSyncAdapter(@NonNull Context context,
+    public CapabilitiesSyncAdapter(@NonNull SyncEnvironment environment,
                                    @Nullable SyncStatusReporter reporter,
                                    @NonNull RemoteMapper<OcsCapabilitiesResponse.OcsVersion, Version> versionMapper) {
-        super(context, reporter);
+        super(environment, reporter);
         this.versionMapper = versionMapper;
     }
 
