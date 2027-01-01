@@ -336,4 +336,11 @@
     <string name="activity_row">Activity of this row</string>
     <string name="activity_empty">There are no activities yet.</string>
     <string name="activity_load_more">Load older activities</string>
+
+    <string name="notifications">Notifications</string>
+    <string name="notifications_of">Notifications for %1$s</string>
+    <string name="notifications_hint">Notify me when others make these changes. The settings are stored separately for each table and view.</string>
+    <string name="notifications_content">Rows are created, edited or deleted</string>
+    <string name="notifications_structure">Columns are created, edited or deleted</string>
+    <string name="notifications_assigned">I am assigned in a row</string>
 </resources>

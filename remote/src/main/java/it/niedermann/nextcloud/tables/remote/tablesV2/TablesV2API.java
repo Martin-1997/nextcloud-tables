@@ -27,6 +27,8 @@ import it.niedermann.nextcloud.tables.remote.tablesV2.model.CreateRowResponseV2D
 import it.niedermann.nextcloud.tables.remote.tablesV2.model.CreateRowV2Dto;
 import it.niedermann.nextcloud.tables.remote.tablesV2.model.ENodeCollectionV2Dto;
 import it.niedermann.nextcloud.tables.remote.tablesV2.model.ENodeTypeV2Dto;
+import it.niedermann.nextcloud.tables.remote.tablesV2.model.NotificationConfigV2Dto;
+import it.niedermann.nextcloud.tables.remote.tablesV2.model.SetConfigRequestV2Dto;
 import it.niedermann.nextcloud.tables.remote.tablesV2.model.TableV2Dto;
 import it.niedermann.nextcloud.tables.remote.tablesV2.model.columns.CreateDateTimeColumnV2Dto;
 import it.niedermann.nextcloud.tables.remote.tablesV2.model.columns.CreateNumberColumnV2Dto;
@@ -245,4 +247,19 @@ public interface TablesV2API {
     Call<OcsResponse<JsonElement>> createLinkShare(@Path("nodeCollection") @NonNull ENodeCollectionV2Dto nodeCollection,
                                                    @Path("nodeId") long nodeId,
                                                    @Body @NonNull CreateLinkShareRequestV2Dto share);
+
+    /* ****************************************************************************************** *
+     * config                                                                                     *
+     * ****************************************************************************************** */
+
+    /// @since 2.2.1
+    @GET("config/{nodeType}/{nodeId}?format=json")
+    Call<OcsResponse<NotificationConfigV2Dto>> getNotificationConfig(@Path("nodeType") @NonNull ENodeTypeV2Dto nodeType,
+                                                                     @Path("nodeId") long nodeId);
+
+    /// @param key for example `table:5:notify-row`
+    /// @since 2.2.1
+    @POST("config/{key}?format=json")
+    Call<OcsResponse<JsonElement>> setConfig(@Path("key") @NonNull String key,
+                                             @Body @NonNull SetConfigRequestV2Dto value);
 }

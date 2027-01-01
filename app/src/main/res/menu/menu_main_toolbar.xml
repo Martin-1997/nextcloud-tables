@@ -28,4 +28,10 @@
         android:title="@string/activity"
         android:visible="false"
         app:showAsAction="never" />
+    <item
+        android:id="@+id/notifications"
+        android:orderInCategory="230"
+        android:title="@string/notifications"
+        android:visible="false"
+        app:showAsAction="never" />
 </menu>

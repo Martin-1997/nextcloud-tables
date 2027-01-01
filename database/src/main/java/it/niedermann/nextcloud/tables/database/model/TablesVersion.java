@@ -28,6 +28,11 @@ public class TablesVersion extends Version {
         return isGreaterThanOrEqual(V_2_2_0);
     }
 
+    /// Choosing which changes cause notifications
+    public boolean supportsNotifications() {
+        return isGreaterThanOrEqual(V_2_2_1);
+    }
+
     public boolean supportsViewLayouts() {
         return isGreaterThanOrEqual(V_2_4_0);
     }

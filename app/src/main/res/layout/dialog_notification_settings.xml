@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <com.google.android.material.progressindicator.LinearProgressIndicator
+        android:id="@+id/progress"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacer_1x"
+        android:indeterminate="true" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/spacer_3x"
+        android:layout_marginVertical="@dimen/spacer_1x"
+        android:text="@string/notifications_hint" />
+
+    <com.google.android.material.materialswitch.MaterialSwitch
+        android:id="@+id/content"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/spacer_3x"
+        android:text="@string/notifications_content" />
+
+    <com.google.android.material.materialswitch.MaterialSwitch
+        android:id="@+id/structure"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/spacer_3x"
+        android:text="@string/notifications_structure" />
+
+    <com.google.android.material.materialswitch.MaterialSwitch
+        android:id="@+id/assigned"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/spacer_3x"
+        android:text="@string/notifications_assigned" />
+</LinearLayout>
