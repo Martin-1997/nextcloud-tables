@@ -23,6 +23,11 @@
         android:title="@string/create_view"
         app:showAsAction="never" />
     <item
+        android:id="@+id/scheme_table"
+        android:orderInCategory="37"
+        android:title="@string/scheme"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/favorite_table"
         android:orderInCategory="40"
         android:title="@string/add_table_to_favorites"

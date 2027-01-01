@@ -28,6 +28,8 @@ import it.niedermann.nextcloud.tables.remote.tablesV2.model.CreateRowV2Dto;
 import it.niedermann.nextcloud.tables.remote.tablesV2.model.ENodeCollectionV2Dto;
 import it.niedermann.nextcloud.tables.remote.tablesV2.model.ENodeTypeV2Dto;
 import it.niedermann.nextcloud.tables.remote.tablesV2.model.NotificationConfigV2Dto;
+import it.niedermann.nextcloud.tables.remote.tablesV2.model.PreviewSchemeRequestV2Dto;
+import it.niedermann.nextcloud.tables.remote.tablesV2.model.SchemeV2Dto;
 import it.niedermann.nextcloud.tables.remote.tablesV2.model.SetConfigRequestV2Dto;
 import it.niedermann.nextcloud.tables.remote.tablesV2.model.TableV2Dto;
 import it.niedermann.nextcloud.tables.remote.tablesV2.model.TransferTableRequestV2Dto;
@@ -159,6 +161,25 @@ public interface TablesV2API {
     @PUT("tables/{tableId}/transfer?format=json")
     Call<OcsResponse<TableV2Dto>> transferTable(@Path("tableId") long tableId,
                                                 @Body @NonNull TransferTableRequestV2Dto newOwner);
+
+    /// @since 0.8.0
+    @GET("tables/scheme/{tableId}?format=json")
+    Call<OcsResponse<SchemeV2Dto>> getScheme(@Path("tableId") long tableId);
+
+    /// @since 0.8.0
+    @POST("tables/scheme?format=json")
+    Call<OcsResponse<TableV2Dto>> createTableFromScheme(@Body @NonNull SchemeV2Dto scheme);
+
+    /// @since 2.3.0
+    @POST("tables/{tableId}/scheme/preview-changes?format=json")
+    Call<OcsResponse<SchemeV2Dto>> previewSchemeChanges(@Path("tableId") long tableId,
+                                                        @Body @NonNull PreviewSchemeRequestV2Dto scheme);
+
+    /// @param changes contains the changes of the preview instead of the whole scheme
+    /// @since 2.3.0
+    @POST("tables/{tableId}/scheme/import?format=json")
+    Call<OcsResponse<JsonElement>> importScheme(@Path("tableId") long tableId,
+                                                @Body @NonNull SchemeV2Dto changes);
 
     /* ****************************************************************************************** *
      * api_columns                                                                                *

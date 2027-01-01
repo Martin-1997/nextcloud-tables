@@ -11,6 +11,7 @@ import static org.junit.Assume.assumeNotNull;
 import it.niedermann.nextcloud.tables.repository.ActivityRepository;
 import it.niedermann.nextcloud.tables.repository.ImportRepository;
 import it.niedermann.nextcloud.tables.repository.NotificationRepository;
+import it.niedermann.nextcloud.tables.repository.SchemeRepository;
 import it.niedermann.nextcloud.tables.repository.ShareRepository;
 import it.niedermann.nextcloud.tables.repository.activity.ActivityTarget;
 import it.niedermann.nextcloud.tables.repository.importer.ColumnMapping;
@@ -18,6 +19,7 @@ import it.niedermann.nextcloud.tables.repository.importer.ImportColumn;
 import it.niedermann.nextcloud.tables.repository.importer.ImportFile;
 import it.niedermann.nextcloud.tables.repository.importer.ImportResult;
 import it.niedermann.nextcloud.tables.repository.notification.NotificationSetting;
+import it.niedermann.nextcloud.tables.repository.scheme.TableScheme;
 import it.niedermann.nextcloud.tables.repository.share.RequestRejectedException;
 import it.niedermann.nextcloud.tables.repository.share.Share;
 import it.niedermann.nextcloud.tables.repository.share.SharePermission;
@@ -205,6 +207,44 @@ public class LiveSyncTest {
             new ImportRepository(RuntimeEnvironment.getApplication(), bob.server).deleteTable(bob.account(), owned).join();
         } finally {
             bob.db.close();
+        }
+    }
+
+    @Test
+    public void exportsAndImportsSchemes() {
+        final var repository = new SchemeRepository(RuntimeEnvironment.getApplication(), phone.server);
+        final var account = phone.account();
+        final var remoteId = phone.table().getRemoteId();
+
+        final var exported = repository.getScheme(account, remoteId).join().toFileContent();
+        final var scheme = TableScheme.parse(exported);
+        assertEquals(tableTitle, scheme.getTitle());
+        // Columns are pushed at the same time, so their order is not defined
+        assertEquals(List.of("A", "B"), scheme.getColumns().stream().sorted().toList());
+        assertTrue("The same scheme is no change", repository.getChanges(account, remoteId, scheme).join().isEmpty());
+
+        // Rename A, remove B
+        final var columns = scheme.json().getAsJsonArray("columns");
+        final int indexOfA = scheme.getColumns().indexOf("A");
+        columns.get(indexOfA).getAsJsonObject().addProperty("title", "Renamed");
+        columns.remove(1 - indexOfA);
+        final var changes = repository.getChanges(account, remoteId, scheme).join();
+        assertEquals(List.of("A"), changes.modifiedColumns());
+        assertEquals(List.of("B"), changes.removedColumns());
+        assertEquals(List.of(), changes.addedColumns());
+        assertFalse(changes.properties());
+        repository.applyChanges(account, remoteId, changes).join();
+        phone.sync();
+        assertEquals(List.of("Renamed"), phone.db.getColumnDao().getNotDeletedColumns(phone.table().getId()).stream().map(column -> column.getColumn().getTitle()).toList());
+        assertEquals("Does not sort the table", List.of(), phone.table().getSort());
+
+        final var copy = TableScheme.parse(exported.replace(tableTitle, tableTitle + " copy"));
+        repository.createTable(account, copy).join();
+        phone.sync();
+        try (final var cursor = phone.db.getOpenHelper().getReadableDatabase().query("SELECT id, remoteId FROM `Table` WHERE title = '" + tableTitle + " copy'")) {
+            assertTrue(cursor.moveToFirst());
+            assertEquals(List.of("A", "B"), phone.db.getColumnDao().getNotDeletedColumns(cursor.getLong(0)).stream().map(column -> column.getColumn().getTitle()).sorted().toList());
+            new ImportRepository(RuntimeEnvironment.getApplication(), phone.server).deleteTable(account, cursor.getLong(1)).join();
         }
     }
 

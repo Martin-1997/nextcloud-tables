@@ -59,6 +59,11 @@
             android:label="@string/share_table"
             android:parentActivityName=".features.main.MainActivity" />
         <activity
+            android:name=".features.scheme.SchemeActivity"
+            android:exported="false"
+            android:label="@string/scheme"
+            android:parentActivityName=".features.main.MainActivity" />
+        <activity
             android:name=".features.history.HistoryActivity"
             android:exported="false"
             android:label="@string/activity"
