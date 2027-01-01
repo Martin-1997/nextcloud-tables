@@ -11,6 +11,7 @@ import android.widget.TextView;
 
 import com.google.android.material.textfield.TextInputLayout;
 
+import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -21,8 +22,10 @@ import org.robolectric.fakes.RoboMenuItem;
 import org.robolectric.shadows.ShadowDialog;
 
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 import it.niedermann.nextcloud.tables.R;
+import it.niedermann.nextcloud.tables.database.TablesDatabase;
 import it.niedermann.nextcloud.tables.database.entity.Account;
 import it.niedermann.nextcloud.tables.database.entity.SavedApplication;
 import it.niedermann.nextcloud.tables.database.model.ApplicationNode;
@@ -30,6 +33,14 @@ import it.niedermann.nextcloud.tables.database.model.ApplicationNode;
 @RunWith(RobolectricTestRunner.class)
 @Config(application = Application.class, qualifiers = "en")
 public class EditApplicationActivityTest {
+
+    /// Activities query the database in the background. If a test ends while Robolectric still loads SQLite,
+    /// the database is broken for all following tests.
+    @Before
+    public void openDatabase() {
+        final var db = TablesDatabase.getInstance(RuntimeEnvironment.getApplication());
+        assertTrue(CompletableFuture.supplyAsync(() -> db.getOpenHelper().getWritableDatabase().isOpen()).join());
+    }
 
     @Test
     public void displaysApplication() {
