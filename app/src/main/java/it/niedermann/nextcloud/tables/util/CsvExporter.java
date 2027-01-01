@@ -67,7 +67,7 @@ public class CsvExporter {
     /// @return name which is valid on common file systems
     @NonNull
     public static String getFileName(@NonNull Table table, @NonNull LocalDateTime now) {
-        var title = table.getTitle() == null ? "" : NOT_ALLOWED_IN_FILE_NAMES.matcher(table.getTitle()).replaceAll(" ").trim();
+        var title = table.getTitle() == null ? "" : NOT_ALLOWED_IN_FILE_NAMES.matcher(table.getTitle()).replaceAll(" ").replaceAll(" +", " ").trim();
         if (title.codePointCount(0, title.length()) > MAX_TITLE_LENGTH) {
             title = title.substring(0, title.offsetByCodePoints(0, MAX_TITLE_LENGTH)).trim();
         }
