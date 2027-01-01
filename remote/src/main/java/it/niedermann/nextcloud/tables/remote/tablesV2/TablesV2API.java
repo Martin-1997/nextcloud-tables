@@ -7,6 +7,7 @@ import static java.time.temporal.ChronoField.MINUTE_OF_HOUR;
 import static java.time.temporal.ChronoField.MONTH_OF_YEAR;
 import static java.time.temporal.ChronoField.YEAR;
 
+import it.niedermann.nextcloud.tables.remote.tablesV2.model.CreateLinkShareRequestV2Dto;
 import it.niedermann.nextcloud.tables.remote.tablesV2.model.InitV2Dto;
 import android.util.Range;
 
@@ -235,4 +236,13 @@ public interface TablesV2API {
             @Path("nodeId") long tableId,
             @Body @NonNull CreateRowV2Dto data);
 
+    /* ****************************************************************************************** *
+     * api_shares                                                                                 *
+     * ****************************************************************************************** */
+
+    /// The URL of the response is not reliable, use the token instead.
+    @POST("{nodeCollection}/{nodeId}/share?format=json")
+    Call<OcsResponse<JsonElement>> createLinkShare(@Path("nodeCollection") @NonNull ENodeCollectionV2Dto nodeCollection,
+                                                   @Path("nodeId") long nodeId,
+                                                   @Body @NonNull CreateLinkShareRequestV2Dto share);
 }

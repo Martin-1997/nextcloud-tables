@@ -3,9 +3,17 @@ package it.niedermann.nextcloud.tables.repository.sync.treesync;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeNotNull;
 
+import it.niedermann.nextcloud.tables.repository.ShareRepository;
+import it.niedermann.nextcloud.tables.repository.share.RequestRejectedException;
+import it.niedermann.nextcloud.tables.repository.share.Share;
+import it.niedermann.nextcloud.tables.repository.share.SharePermission;
+import it.niedermann.nextcloud.tables.repository.share.ShareTarget;
+import it.niedermann.nextcloud.tables.repository.share.ShareType;
+import java.util.concurrent.CompletionException;
 import it.niedermann.nextcloud.tables.database.entity.SavedView;
 import it.niedermann.nextcloud.tables.database.model.FilterOperator;
 import it.niedermann.nextcloud.tables.database.model.FilterRule;
@@ -95,6 +103,33 @@ public class LiveSyncTest {
             phone.db.close();
             tablet.db.close();
         }
+    }
+
+    @Test
+    public void managesShares() {
+        final var repository = new ShareRepository(RuntimeEnvironment.getApplication(), phone.server);
+        final var account = phone.account();
+        final var target = ShareTarget.of(phone.table());
+        assertEquals(List.of(), repository.getShares(account, target).join());
+
+        repository.createShare(account, target, ShareType.USER, "bob").join();
+        repository.createShare(account, target, ShareType.GROUP, "admin").join();
+        repository.createLink(account, target, null).join();
+        repository.createLink(account, target, "Correct-Horse-" + System.nanoTime()).join();
+
+        final var shares = repository.getShares(account, target).join();
+        assertEquals(List.of(ShareType.USER, ShareType.GROUP, ShareType.LINK, ShareType.LINK), shares.stream().map(Share::type).toList());
+        assertEquals(List.of(false, false, false, true), shares.stream().map(Share::hasPassword).toList());
+        assertEquals(Set.of(SharePermission.READ), shares.get(0).permissions());
+
+        repository.setPermissions(account, shares.get(0), Set.of(SharePermission.READ, SharePermission.CREATE, SharePermission.DELETE)).join();
+        assertEquals(Set.of(SharePermission.READ, SharePermission.CREATE, SharePermission.DELETE), repository.getShares(account, target).join().get(0).permissions());
+
+        repository.deleteShare(account, shares.get(0)).join();
+        assertEquals(3, repository.getShares(account, target).join().size());
+
+        final var exception = assertThrows(CompletionException.class, () -> repository.createLink(account, target, "a").join());
+        assertTrue("The password policy is explained", exception.getCause() instanceof RequestRejectedException);
     }
 
     @Test
