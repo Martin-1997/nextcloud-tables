@@ -350,4 +350,27 @@
     <string name="transfer_table_message">%1$s will become the owner of this table. You will lose access to it unless it is shared with you, and you can not undo this yourself. Conflicts you have not resolved yet will be lost.</string>
     <string name="transfer_table_done">%1$s is the new owner.</string>
     <string name="transfer_table_already_owner">You already own this table.</string>
+
+    <string name="scheme">Scheme</string>
+    <string name="scheme_hint">A scheme contains the columns and views of a table, but not its rows. Save it as a file, or choose the file of a changed scheme to apply it to this table.</string>
+    <string name="scheme_create_hint">A scheme contains the columns and views of a table, but not its rows. Choose a file which has been exported by the Tables app.</string>
+    <string name="scheme_create_table">Create table from scheme</string>
+    <string name="scheme_export">Save as file</string>
+    <string name="scheme_apply">Apply changes</string>
+    <string name="scheme_applied">The changes have been applied.</string>
+    <string name="scheme_table_created">The table has been created.</string>
+    <string name="scheme_invalid">This file does not contain the scheme of a table.</string>
+    <string name="scheme_table">Table: %1$s</string>
+    <string name="scheme_columns">Columns: %1$s</string>
+    <string name="scheme_views">Views: %1$s</string>
+    <string name="scheme_no_changes">This scheme does not differ from the table.</string>
+    <string name="scheme_added_columns">New columns: %1$s</string>
+    <string name="scheme_modified_columns">Changed columns: %1$s</string>
+    <string name="scheme_removed_columns">Columns that will be deleted: %1$s</string>
+    <string name="scheme_removed_columns_warning">These columns and all of their values will be deleted: %1$s</string>
+    <string name="scheme_added_views">New views: %1$s</string>
+    <string name="scheme_modified_views">Changed views: %1$s</string>
+    <string name="scheme_removed_views">Views that will be deleted: %1$s</string>
+    <string name="scheme_changed_properties">The title, emoji or description of the table will change. New title: %1$s</string>
+    <string name="scheme_changed_arrangement">The order of the columns or the sorting will change.</string>
 </resources>

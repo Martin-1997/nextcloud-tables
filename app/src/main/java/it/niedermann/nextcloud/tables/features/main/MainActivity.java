@@ -3,6 +3,7 @@ package it.niedermann.nextcloud.tables.features.main;
 import it.niedermann.nextcloud.tables.features.history.HistoryActivity;
 import it.niedermann.nextcloud.tables.features.importfile.ImportActivity;
 import it.niedermann.nextcloud.tables.features.notifications.NotificationSettingsDialogFragment;
+import it.niedermann.nextcloud.tables.features.scheme.SchemeActivity;
 import it.niedermann.nextcloud.tables.features.share.ManageSharesActivity;
 import it.niedermann.nextcloud.tables.features.transfer.TransferTableDialogFragment;
 import it.niedermann.nextcloud.tables.repository.activity.ActivityTarget;
@@ -247,6 +248,12 @@ public class MainActivity extends AppCompatActivity {
                     startActivity(ImportActivity.createIntent(this, tables.getAccount(), null));
                     return true;
                 });
+        menu.findItem(R.id.create_from_scheme)
+                .setActionView(new View(this))
+                .setOnMenuItemClickListener(item -> {
+                    startActivity(SchemeActivity.createIntent(this, tables.getAccount(), null));
+                    return true;
+                });
         menu.findItem(R.id.preferences)
                 .setActionView(new View(this))
                 .setOnMenuItemClickListener(item -> {
@@ -317,6 +324,14 @@ public class MainActivity extends AppCompatActivity {
 
                         } else if (id == R.id.manage_columns) {
                             startActivity(ManageColumnsActivity.createIntent(this, account, table));
+                            return true;
+
+                        } else if (id == R.id.scheme_table) {
+                            if (table.getRemoteId() == null) {
+                                Toast.makeText(this, R.string.share_not_synchronized, Toast.LENGTH_SHORT).show();
+                            } else {
+                                startActivity(SchemeActivity.createIntent(this, account, ShareTarget.of(table)));
+                            }
                             return true;
 
                         } else if (id == R.id.transfer_table) {

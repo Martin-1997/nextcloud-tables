@@ -9,6 +9,7 @@ public class TablesVersion extends Version {
     public static final TablesVersion V_2_1_0 = new TablesVersion("2.1.0", 2, 1, 0);
     public static final TablesVersion V_2_2_0 = new TablesVersion("2.2.0", 2, 2, 0);
     public static final TablesVersion V_2_2_1 = new TablesVersion("2.2.1", 2, 2, 1);
+    public static final TablesVersion V_2_3_0 = new TablesVersion("2.3.0", 2, 3, 0);
     public static final TablesVersion V_2_4_0 = new TablesVersion("2.4.0", 2, 4, 0);
 
     public TablesVersion(@NonNull String version, int major, int minor, int patch) {
@@ -31,6 +32,11 @@ public class TablesVersion extends Version {
     /// Choosing which changes cause notifications
     public boolean supportsNotifications() {
         return isGreaterThanOrEqual(V_2_2_1);
+    }
+
+    /// Applying a scheme to an existing table
+    public boolean supportsSchemeChanges() {
+        return isGreaterThanOrEqual(V_2_3_0);
     }
 
     public boolean supportsViewLayouts() {
