@@ -8,10 +8,7 @@ import androidx.annotation.VisibleForTesting;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
-import com.google.gson.JsonParseException;
-import com.google.gson.JsonParser;
 
-import java.io.IOException;
 import java.net.HttpURLConnection;
 import java.util.List;
 import java.util.Optional;
@@ -155,7 +152,7 @@ public class ImportRepository {
         }
 
         if (response.code() == HttpURLConnection.HTTP_BAD_REQUEST) {
-            final var message = getMessage(response);
+            final var message = ServerErrorHandler.getServerMessage(response);
             if (message.isPresent()) {
                 throw new CompletionException(new RequestRejectedException(message.get()));
             }
@@ -164,19 +161,5 @@ public class ImportRepository {
         throw new CompletionException(serverErrorHandler
                 .responseToException(response, "Could not import file", false)
                 .orElseThrow());
-    }
-
-    @NonNull
-    private static Optional<String> getMessage(@NonNull Response<?> response) {
-        try (final var errorBody = response.errorBody()) {
-            if (errorBody == null) {
-                return Optional.empty();
-            }
-            return Optional.of(JsonParser.parseString(errorBody.string()).getAsJsonObject().get("message").getAsString())
-                    .filter(message -> !message.isBlank());
-        } catch (IOException | JsonParseException | IllegalStateException | NullPointerException |
-                 UnsupportedOperationException | ClassCastException e) {
-            return Optional.empty();
-        }
     }
 }
