@@ -152,6 +152,11 @@ public class SavedView extends AbstractTableRelatedEntity {
         return !isShared || onSharePermission.isManage();
     }
 
+    /// @return whether values of the column must not be changed using this view
+    public boolean isReadonly(@Nullable Long columnRemoteId) {
+        return columns != null && columns.stream().anyMatch(column -> column.readonly() && Objects.equals(column.columnRemoteId(), columnRemoteId));
+    }
+
     @NonNull
     public String getTitleWithEmoji() {
         return (emoji + " " + title).trim();
