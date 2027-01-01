@@ -18,6 +18,8 @@ import it.niedermann.nextcloud.tables.database.converter.InstantConverter;
 import it.niedermann.nextcloud.tables.database.converter.JsonElementConverter;
 import it.niedermann.nextcloud.tables.database.converter.LocalDateConverter;
 import it.niedermann.nextcloud.tables.database.converter.LocalTimeConverter;
+import it.niedermann.nextcloud.tables.database.converter.LongListConverter;
+import it.niedermann.nextcloud.tables.database.converter.SortRulesConverter;
 import it.niedermann.nextcloud.tables.database.converter.UriConverter;
 import it.niedermann.nextcloud.tables.database.converter.UserGroupTypeConverter;
 import it.niedermann.nextcloud.tables.database.converter.VersionConverter;
@@ -81,8 +83,9 @@ import it.niedermann.nextcloud.tables.shared.SharedExecutors;
                 @AutoMigration(from = 4, to = 5, spec = Migration_4_5.class),
                 @AutoMigration(from = 6, to = 7, spec = Migration_6_7.class),
                 @AutoMigration(from = 7, to = 8),
+                @AutoMigration(from = 8, to = 9),
         },
-        version = 8
+        version = 9
 )
 @TypeConverters({
         DBStatusConverter.class,
@@ -90,6 +93,8 @@ import it.niedermann.nextcloud.tables.shared.SharedExecutors;
         LocalDateConverter.class,
         LocalTimeConverter.class,
         JsonElementConverter.class,
+        LongListConverter.class,
+        SortRulesConverter.class,
         VersionConverter.class,
         UserGroupTypeConverter.class,
         EDataTypeConverter.class,

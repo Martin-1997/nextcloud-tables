@@ -10,9 +10,11 @@ import androidx.room.Ignore;
 import androidx.room.Index;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
+import it.niedermann.nextcloud.tables.database.model.SortRule;
 import it.niedermann.nextcloud.tables.util.TableFormatter;
 
 @Entity(
@@ -86,6 +88,18 @@ public class Table extends AbstractRemoteEntity {
     @Nullable
     private Long currentRow;
 
+    /// Remote IDs of the columns. `null` if the server does not support ordering columns
+    @Nullable
+    private List<Long> columnOrder;
+
+    /// `true` if [#columnOrder] has been changed locally and must be pushed
+    @ColumnInfo(defaultValue = "0")
+    private boolean columnOrderChanged;
+
+    /// Default sorting of the rows
+    @Nullable
+    private List<SortRule> sort;
+
     public Table() {
         this.onSharePermission = new OnSharePermission();
     }
@@ -107,6 +121,9 @@ public class Table extends AbstractRemoteEntity {
         this.isShared = table.isShared();
         this.onSharePermission = new OnSharePermission(table.getOnSharePermission());
         this.currentRow = table.getCurrentRow();
+        this.columnOrder = table.getColumnOrder();
+        this.columnOrderChanged = table.isColumnOrderChanged();
+        this.sort = table.getSort();
     }
 
     public boolean hasReadPermission() {
@@ -248,6 +265,32 @@ public class Table extends AbstractRemoteEntity {
         this.currentRow = currentRow;
     }
 
+    @Nullable
+    public List<Long> getColumnOrder() {
+        return columnOrder;
+    }
+
+    public void setColumnOrder(@Nullable List<Long> columnOrder) {
+        this.columnOrder = columnOrder;
+    }
+
+    public boolean isColumnOrderChanged() {
+        return columnOrderChanged;
+    }
+
+    public void setColumnOrderChanged(boolean columnOrderChanged) {
+        this.columnOrderChanged = columnOrderChanged;
+    }
+
+    @Nullable
+    public List<SortRule> getSort() {
+        return sort;
+    }
+
+    public void setSort(@Nullable List<SortRule> sort) {
+        this.sort = sort;
+    }
+
     @Override
     @NonNull
     public String toString() {
@@ -259,11 +302,11 @@ public class Table extends AbstractRemoteEntity {
         if (o == null || getClass() != o.getClass()) return false;
         if (!super.equals(o)) return false;
         Table table = (Table) o;
-        return favorite == table.favorite && archived == table.archived && isShared == table.isShared && Objects.equals(title, table.title) && Objects.equals(description, table.description) && Objects.equals(emoji, table.emoji) && Objects.equals(ownership, table.ownership) && Objects.equals(ownerDisplayName, table.ownerDisplayName) && Objects.equals(createdBy, table.createdBy) && Objects.equals(createdAt, table.createdAt) && Objects.equals(lastEditBy, table.lastEditBy) && Objects.equals(lastEditAt, table.lastEditAt) && Objects.equals(onSharePermission, table.onSharePermission);
+        return favorite == table.favorite && archived == table.archived && isShared == table.isShared && Objects.equals(title, table.title) && Objects.equals(description, table.description) && Objects.equals(emoji, table.emoji) && Objects.equals(ownership, table.ownership) && Objects.equals(ownerDisplayName, table.ownerDisplayName) && Objects.equals(createdBy, table.createdBy) && Objects.equals(createdAt, table.createdAt) && Objects.equals(lastEditBy, table.lastEditBy) && Objects.equals(lastEditAt, table.lastEditAt) && Objects.equals(onSharePermission, table.onSharePermission) && columnOrderChanged == table.columnOrderChanged && Objects.equals(columnOrder, table.columnOrder) && Objects.equals(sort, table.sort);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(super.hashCode(), title, description, emoji, ownership, ownerDisplayName, createdBy, createdAt, lastEditBy, lastEditAt, favorite, archived, isShared, onSharePermission, currentRow);
+        return Objects.hash(super.hashCode(), title, description, emoji, ownership, ownerDisplayName, createdBy, createdAt, lastEditBy, lastEditAt, favorite, archived, isShared, onSharePermission, currentRow, columnOrder, columnOrderChanged, sort);
     }
 }

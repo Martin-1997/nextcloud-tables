@@ -313,6 +313,24 @@ public class LiveSyncTest {
         }
     }
 
+    @Test
+    public void synchronizesColumnOrder() {
+        final var a = phone.column("A").getColumn().getRemoteId();
+        final var b = phone.column("B").getColumn().getRemoteId();
+
+        final var table = phone.table();
+        table.setColumnOrder(List.of(b, a));
+        table.setColumnOrderChanged(true);
+        table.setStatus(DBStatus.LOCAL_EDITED);
+        phone.db.getTableDao().update(table);
+        phone.sync();
+        tablet.sync();
+
+        assertEquals(List.of(b, a), phone.table().getColumnOrder());
+        assertEquals(List.of(b, a), tablet.table().getColumnOrder());
+        assertFalse(phone.table().isColumnOrderChanged());
+    }
+
     private class Device {
 
         private final TablesDatabase db = Room.inMemoryDatabaseBuilder(RuntimeEnvironment.getApplication(), TablesDatabase.class).allowMainThreadQueries().build();

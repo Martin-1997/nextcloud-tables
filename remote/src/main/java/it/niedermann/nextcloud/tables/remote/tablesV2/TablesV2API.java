@@ -11,6 +11,7 @@ import android.util.Range;
 
 import androidx.annotation.NonNull;
 
+import com.google.gson.JsonElement;
 import com.nextcloud.android.sso.model.ocs.OcsResponse;
 
 import java.time.format.DateTimeFormatter;
@@ -137,6 +138,12 @@ public interface TablesV2API {
                                               @Query("archived") int archived,
                                               @Query("description") @NonNull String description);
 
+    /// @param columnSettings JSON array of [it.niedermann.nextcloud.tables.remote.tablesV2.model.ColumnOrderV2Dto]
+    /// @since 2.1.0
+    @PUT("tables/{tableId}?format=json")
+    Call<OcsResponse<TableV2Dto>> updateColumnOrder(@Path("tableId") long tableId,
+                                                    @Query("columnSettings") @NonNull String columnSettings);
+
     /**
      * @since 0.8.0
      */
@@ -202,12 +209,12 @@ public interface TablesV2API {
 
     /// @param nodeTypeId from [ENodeTypeV2Dto#id]
     @POST("favorites/{nodeType}/{nodeId}")
-    Call<OcsResponse<?>> setFavorite(@Path("nodeType") int nodeTypeId,
+    Call<OcsResponse<JsonElement>> setFavorite(@Path("nodeType") int nodeTypeId,
                                      @Path("nodeId") long nodeId);
 
     /// @param nodeTypeId from [ENodeTypeV2Dto#id]
     @DELETE("favorites/{nodeType}/{nodeId}")
-    Call<OcsResponse<?>> unsetFavorite(@Path("nodeType") int nodeTypeId,
+    Call<OcsResponse<JsonElement>> unsetFavorite(@Path("nodeType") int nodeTypeId,
                                        @Path("nodeId") long nodeId);
 
     /* ****************************************************************************************** *

@@ -9,11 +9,14 @@ import static java.util.stream.Collectors.toUnmodifiableSet;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 import com.nextcloud.android.sso.model.ocs.OcsResponse;
 
 import java.net.HttpURLConnection;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
@@ -114,7 +117,22 @@ class TableSyncAdapter extends AbstractSyncAdapter<Account> {
                         entity.getTitle(),
                         entity.getEmoji(),
                         entity.isArchived() ? 1 : 0,
-                        Optional.ofNullable(entity.getDescription()).orElse(""))), workExecutor);
+                        Optional.ofNullable(entity.getDescription()).orElse(""))), workExecutor)
+                .thenComposeAsync(response -> response.isSuccessful() && entity.isColumnOrderChanged() && entity.getColumnOrder() != null
+                        ? requestHelper.executeTablesV2Request(account, api -> api.updateColumnOrder(requireNonNull(entity.getRemoteId()), columnOrderToJson(entity.getColumnOrder())))
+                        : completedFuture(response), workExecutor);
+    }
+
+    @NonNull
+    private String columnOrderToJson(@NonNull List<Long> columnOrder) {
+        final var result = new JsonArray();
+        for (int i = 0; i < columnOrder.size(); i++) {
+            final var column = new JsonObject();
+            column.addProperty("columnId", columnOrder.get(i));
+            column.addProperty("order", i);
+            result.add(column);
+        }
+        return result.toString();
     }
 
     @NonNull
@@ -132,6 +150,7 @@ class TableSyncAdapter extends AbstractSyncAdapter<Account> {
 
             entity.setRemoteId(body.ocs().data().remoteId());
             entity.setStatus(DBStatus.VOID);
+            entity.setColumnOrderChanged(false);
 
             return runAsync(() -> db.getTableDao().update(entity), db.getSyncWriteExecutor());
 

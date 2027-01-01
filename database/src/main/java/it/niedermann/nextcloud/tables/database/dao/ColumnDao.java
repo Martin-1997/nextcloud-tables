@@ -135,17 +135,6 @@ public interface ColumnDao extends GenericDao<Column> {
     Map<@MapColumn(columnName = "columnRemoteId") Long, List<SelectionOption>> getNotDeletedSelectionOptions(long tableId);
 
     @Query("""
-            SELECT id, orderWeight
-            FROM `Column`
-            WHERE tableId = :tableId
-            AND status IS NOT 'LOCAL_DELETED'
-            ORDER BY orderWeight DESC
-            """)
-    Map<
-            @MapColumn(columnName = "id") Long,
-            @MapColumn(columnName = "orderWeight") Integer> getNotDeletedOrderWeights(long tableId);
-
-    @Query("""
             SELECT remoteId, id
             FROM `Column`
             WHERE tableId = :tableId
@@ -161,12 +150,4 @@ public interface ColumnDao extends GenericDao<Column> {
             AND remoteId NOT IN (:remoteIds)
             """)
     void deleteExcept(long tableId, Collection<Long> remoteIds);
-
-    @Query("""
-            UPDATE `Column`
-            SET orderWeight = :orderWeight, status = 'LOCAL_EDITED'
-            WHERE id = :id
-            AND orderWeight != :orderWeight
-            """)
-    void updateOrderWeight(long id, long orderWeight);
 }
