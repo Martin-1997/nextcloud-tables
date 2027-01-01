@@ -4,6 +4,7 @@ import it.niedermann.nextcloud.tables.features.history.HistoryActivity;
 import it.niedermann.nextcloud.tables.features.importfile.ImportActivity;
 import it.niedermann.nextcloud.tables.features.notifications.NotificationSettingsDialogFragment;
 import it.niedermann.nextcloud.tables.features.share.ManageSharesActivity;
+import it.niedermann.nextcloud.tables.features.transfer.TransferTableDialogFragment;
 import it.niedermann.nextcloud.tables.repository.activity.ActivityTarget;
 import it.niedermann.nextcloud.tables.repository.share.ShareTarget;
 import it.niedermann.nextcloud.tables.database.entity.SavedView;
@@ -316,6 +317,11 @@ public class MainActivity extends AppCompatActivity {
 
                         } else if (id == R.id.manage_columns) {
                             startActivity(ManageColumnsActivity.createIntent(this, account, table));
+                            return true;
+
+                        } else if (id == R.id.transfer_table) {
+                            TransferTableDialogFragment.newInstance(account, ShareTarget.of(table))
+                                    .show(getSupportFragmentManager(), TransferTableDialogFragment.class.getSimpleName());
                             return true;
 
                         } else if (id == R.id.delete_table) {

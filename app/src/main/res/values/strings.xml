@@ -343,4 +343,11 @@
     <string name="notifications_content">Rows are created, edited or deleted</string>
     <string name="notifications_structure">Columns are created, edited or deleted</string>
     <string name="notifications_assigned">I am assigned in a row</string>
+
+    <string name="transfer_table">Transfer ownership</string>
+    <string name="transfer_item">Transfer "%1$s"</string>
+    <string name="transfer_table_new_owner">New owner</string>
+    <string name="transfer_table_message">%1$s will become the owner of this table. You will lose access to it unless it is shared with you, and you can not undo this yourself. Conflicts you have not resolved yet will be lost.</string>
+    <string name="transfer_table_done">%1$s is the new owner.</string>
+    <string name="transfer_table_already_owner">You already own this table.</string>
 </resources>

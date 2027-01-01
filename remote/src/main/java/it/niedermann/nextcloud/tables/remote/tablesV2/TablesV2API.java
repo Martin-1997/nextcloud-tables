@@ -30,6 +30,7 @@ import it.niedermann.nextcloud.tables.remote.tablesV2.model.ENodeTypeV2Dto;
 import it.niedermann.nextcloud.tables.remote.tablesV2.model.NotificationConfigV2Dto;
 import it.niedermann.nextcloud.tables.remote.tablesV2.model.SetConfigRequestV2Dto;
 import it.niedermann.nextcloud.tables.remote.tablesV2.model.TableV2Dto;
+import it.niedermann.nextcloud.tables.remote.tablesV2.model.TransferTableRequestV2Dto;
 import it.niedermann.nextcloud.tables.remote.tablesV2.model.columns.CreateDateTimeColumnV2Dto;
 import it.niedermann.nextcloud.tables.remote.tablesV2.model.columns.CreateNumberColumnV2Dto;
 import it.niedermann.nextcloud.tables.remote.tablesV2.model.columns.CreateSelectionCheckColumnV2Dto;
@@ -153,6 +154,11 @@ public interface TablesV2API {
      */
     @DELETE("tables/{tableId}?format=json")
     Call<OcsResponse<TableV2Dto>> deleteTable(@Path("tableId") long tableId);
+
+    /// @since 0.8.0
+    @PUT("tables/{tableId}/transfer?format=json")
+    Call<OcsResponse<TableV2Dto>> transferTable(@Path("tableId") long tableId,
+                                                @Body @NonNull TransferTableRequestV2Dto newOwner);
 
     /* ****************************************************************************************** *
      * api_columns                                                                                *

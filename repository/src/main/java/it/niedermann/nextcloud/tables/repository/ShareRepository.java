@@ -21,6 +21,7 @@ import it.niedermann.nextcloud.tables.remote.tablesV1.model.CreateShareRequestV1
 import it.niedermann.nextcloud.tables.remote.tablesV1.model.UpdateShareRequestV1Dto;
 import it.niedermann.nextcloud.tables.remote.tablesV2.model.CreateLinkShareRequestV2Dto;
 import it.niedermann.nextcloud.tables.remote.tablesV2.model.ENodeCollectionV2Dto;
+import it.niedermann.nextcloud.tables.remote.tablesV2.model.TransferTableRequestV2Dto;
 import it.niedermann.nextcloud.tables.repository.share.RequestRejectedException;
 import it.niedermann.nextcloud.tables.repository.share.Share;
 import it.niedermann.nextcloud.tables.repository.share.SharePermission;
@@ -100,6 +101,14 @@ public class ShareRepository {
     @NonNull
     public CompletableFuture<Void> deleteShare(@NonNull Account account, @NonNull Share share) {
         return requestHelper.executeTablesV1Request(account, api -> api.deleteShare(share.id()))
+                .thenAccept(this::getBody);
+    }
+
+    /// Shares are kept, but the previous owner is not able to access the table anymore unless it is shared with them
+    @AnyThread
+    @NonNull
+    public CompletableFuture<Void> transferTable(@NonNull Account account, long tableRemoteId, @NonNull String newOwnerId) {
+        return requestHelper.executeTablesV2Request(account, api -> api.transferTable(tableRemoteId, new TransferTableRequestV2Dto(newOwnerId)))
                 .thenAccept(this::getBody);
     }
 

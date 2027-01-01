@@ -24,6 +24,7 @@ import it.niedermann.nextcloud.tables.repository.share.SharePermission;
 import it.niedermann.nextcloud.tables.repository.share.ShareTarget;
 import it.niedermann.nextcloud.tables.repository.share.ShareType;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 import java.util.concurrent.CompletionException;
 import it.niedermann.nextcloud.tables.database.entity.SavedView;
 import it.niedermann.nextcloud.tables.database.model.FilterOperator;
@@ -178,6 +179,33 @@ public class LiveSyncTest {
 
         repository.setEnabled(phone.account(), target, NotificationSetting.CONTENT, false).join();
         assertEquals(Set.of(NotificationSetting.ASSIGNED), repository.getSettings(phone.account(), target).join());
+    }
+
+    @Test
+    public void transfersOwnership() {
+        final var otherUser = System.getenv("TABLES_LIVE_TEST_OTHER_USER");
+        assumeNotNull(otherUser);
+        final var bob = new Device(otherUser, System.getenv("TABLES_LIVE_TEST_OTHER_PASSWORD"));
+        try {
+            final var target = ShareTarget.of(phone.table());
+            final var title = tableTitle + " transferred";
+            final var owned = new ImportRepository(RuntimeEnvironment.getApplication(), phone.server).createTable(phone.account(), title).join();
+            new ShareRepository(RuntimeEnvironment.getApplication(), phone.server).transferTable(phone.account(), owned, otherUser).join();
+
+            phone.sync();
+            bob.sync();
+            assertEquals("Not accessible anymore", Map.of(), phone.db.getTableDao().getTableRemoteAndLocalIds(phone.accountId, List.of(owned)));
+            assertNotNull("Other tables are not affected", phone.table());
+            final var localId = bob.db.getTableDao().getTableRemoteAndLocalIds(bob.accountId, List.of(owned)).get(owned);
+            final var transferred = bob.db.getTableDao().getTable(localId);
+            assertEquals(title, transferred.getTitle());
+            assertFalse(transferred.isShared());
+            assertEquals(target.remoteId(), (long) phone.table().getRemoteId());
+
+            new ImportRepository(RuntimeEnvironment.getApplication(), bob.server).deleteTable(bob.account(), owned).join();
+        } finally {
+            bob.db.close();
+        }
     }
 
     @Test

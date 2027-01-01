@@ -33,6 +33,11 @@
         android:title="@string/archive_table"
         app:showAsAction="never" />
     <item
+        android:id="@+id/transfer_table"
+        android:orderInCategory="55"
+        android:title="@string/transfer_table"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/delete_table"
         android:orderInCategory="60"
         android:title="@string/delete_table"

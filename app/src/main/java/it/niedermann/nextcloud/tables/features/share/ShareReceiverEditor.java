@@ -29,17 +29,26 @@ public class ShareReceiverEditor extends UserGroupEditor {
                                @NonNull Context context,
                                @NonNull ProposalProvider<OcsAutocompleteResult> proposalProvider,
                                @NonNull Consumer<OcsAutocompleteResult> onSelected) {
-        super(account, context, createColumn(context), proposalProvider);
+        this(account, context, context.getString(R.string.share_receiver_hint), ALL_TYPES, proposalProvider, onSelected);
+    }
+
+    public ShareReceiverEditor(@NonNull Account account,
+                               @NonNull Context context,
+                               @NonNull String hint,
+                               @NonNull UserGroupAttributes types,
+                               @NonNull ProposalProvider<OcsAutocompleteResult> proposalProvider,
+                               @NonNull Consumer<OcsAutocompleteResult> onSelected) {
+        super(account, context, createColumn(hint, types), proposalProvider);
         this.onSelected = onSelected;
         setFullData(new FullData(EDataType.USERGROUP));
     }
 
     @NonNull
-    private static Column createColumn(@NonNull Context context) {
+    private static Column createColumn(@NonNull String hint, @NonNull UserGroupAttributes types) {
         final var column = new Column();
-        column.setTitle(context.getString(R.string.share_receiver_hint));
+        column.setTitle(hint);
         column.setDataType(EDataType.USERGROUP);
-        column.setUserGroupAttributes(ALL_TYPES);
+        column.setUserGroupAttributes(types);
         return column;
     }
 
