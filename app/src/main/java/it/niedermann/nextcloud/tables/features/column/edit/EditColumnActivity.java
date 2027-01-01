@@ -67,10 +67,15 @@ public class EditColumnActivity extends AppCompatActivity {
         editColumnViewModel = new ViewModelProvider(this).get(EditColumnViewModel.class);
         binding = ActivityEditColumnBinding.inflate(getLayoutInflater());
 
-        this.columnEditViewFactory = new ColumnEditViewFactory(this, getSupportFragmentManager(), accountId -> editColumnViewModel.getSearchProvider(accountId));
         this.account = (Account) intent.getSerializableExtra(KEY_ACCOUNT);
         this.table = (Table) intent.getSerializableExtra(KEY_TABLE);
         this.fullColumn = (FullColumn) intent.getSerializableExtra(KEY_COLUMN);
+        this.columnEditViewFactory = new ColumnEditViewFactory(this, getSupportFragmentManager(),
+                accountId -> editColumnViewModel.getSearchProvider(accountId),
+                account,
+                (account, column, term) -> editColumnViewModel.getAutocompleteProposals(account, column, term));
+
+        final var restoredColumn = savedInstanceState == null ? null : (FullColumn) savedInstanceState.getSerializable(KEY_COLUMN);
 
         setContentView(binding.getRoot());
         setSupportActionBar(binding.toolbar);
@@ -117,7 +122,16 @@ public class EditColumnActivity extends AppCompatActivity {
                 }
 
             });
+
+            if (restoredColumn != null) {
+                columnEditView = createManageView(restoredColumn);
+                binding.managerHolder.addView(columnEditView);
+            }
         } else {
+            if (restoredColumn != null) {
+                fullColumn = restoredColumn;
+            }
+
             final var column = fullColumn.getColumn();
             final var dataTypeSupportsEditing = column.getDataType().supportsEditing();
 
@@ -144,6 +158,14 @@ public class EditColumnActivity extends AppCompatActivity {
             columnEditView = createManageView(fullColumn);
             columnEditView.setEnabled(dataTypeSupportsEditing);
             binding.managerHolder.addView(columnEditView);
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (columnEditView != null) {
+            outState.putSerializable(KEY_COLUMN, columnEditView.getFullColumn());
         }
     }
 

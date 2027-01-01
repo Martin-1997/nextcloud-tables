@@ -48,6 +48,7 @@ import it.niedermann.nextcloud.tables.database.model.LinkValueWithProviderId;
 import it.niedermann.nextcloud.tables.remote.tablesV2.model.EPermissionV2Dto;
 import it.niedermann.nextcloud.tables.repository.exception.InsufficientPermissionException;
 import it.niedermann.nextcloud.tables.repository.sync.SyncScheduler;
+import it.niedermann.nextcloud.tables.repository.sync.changes.DefaultUserGroups;
 import it.niedermann.nextcloud.tables.repository.sync.changes.RowStore;
 import it.niedermann.nextcloud.tables.repository.sync.report.SyncStatusReporter;
 import it.niedermann.nextcloud.tables.repository.util.ColumnReorderUtil;
@@ -213,6 +214,11 @@ public class TablesRepository extends AbstractRepository {
                                 .forEach(db.getDefaultValueSelectionOptionCrossRefDao()::insert);
                     }), db.getUserInteractionWriteExecutor());
 
+                    case USERGROUP -> runAsync(() -> db.runInTransaction(() -> {
+                        column.setId(db.getColumnDao().insert(column));
+                        DefaultUserGroups.save(db, fullColumn);
+                    }), db.getUserInteractionWriteExecutor());
+
                     default -> completedFuture(column)
                             .thenApplyAsync(db.getColumnDao()::insert, db.getUserInteractionWriteExecutor())
                             .thenAcceptAsync(column::setId, workExecutor);
@@ -273,6 +279,11 @@ public class TablesRepository extends AbstractRepository {
                                         .map(DefaultValueSelectionOptionCrossRef::from)
                                         .forEach(db.getDefaultValueSelectionOptionCrossRefDao()::upsert);
                             }), db.getUserInteractionWriteExecutor());
+
+                    case USERGROUP -> runAsync(() -> db.runInTransaction(() -> {
+                        db.getColumnDao().update(column);
+                        DefaultUserGroups.save(db, fullColumn);
+                    }), db.getUserInteractionWriteExecutor());
 
                     default ->
                             runAsync(() -> db.getColumnDao().update(column), db.getUserInteractionWriteExecutor());

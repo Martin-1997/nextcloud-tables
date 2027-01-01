@@ -8,6 +8,7 @@ import org.junit.Test;
 import java.util.List;
 
 import it.niedermann.nextcloud.tables.database.entity.UserGroup;
+import it.niedermann.nextcloud.tables.database.entity.attributes.UserGroupAttributes;
 import it.niedermann.nextcloud.tables.database.model.EUserGroupType;
 
 public class UserGroupUtilTest {
@@ -35,5 +36,17 @@ public class UserGroupUtilTest {
         assertNull(UserGroupUtil.toMarkdown(List.of()));
         assertEquals("@alice, admin", UserGroupUtil.toMarkdown(List.of(alice, adminGroup)));
         assertEquals("Design", UserGroupUtil.toMarkdown(List.of(new UserGroup("x1", "Design", EUserGroupType.TEAM))));
+    }
+
+    @Test
+    public void filterAllowed() {
+        final var user = new UserGroup("a", "a", EUserGroupType.USER);
+        final var group = new UserGroup("b", "b", EUserGroupType.GROUP);
+        final var team = new UserGroup("c", "c", EUserGroupType.TEAM);
+        final var all = List.of(user, group, team);
+
+        assertEquals(all, UserGroupUtil.filterAllowed(all, new UserGroupAttributes(true, true, true, true, false)));
+        assertEquals(List.of(group, team), UserGroupUtil.filterAllowed(all, new UserGroupAttributes(true, false, true, true, false)));
+        assertEquals(List.of(group), UserGroupUtil.filterAllowed(all, new UserGroupAttributes(false, false, true, true, false)));
     }
 }

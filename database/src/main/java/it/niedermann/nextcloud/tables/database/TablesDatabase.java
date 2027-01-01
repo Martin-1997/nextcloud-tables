@@ -27,6 +27,7 @@ import it.niedermann.nextcloud.tables.database.dao.DataDao;
 import it.niedermann.nextcloud.tables.database.dao.DataSelectionOptionCrossRefDao;
 import it.niedermann.nextcloud.tables.database.dao.DataUserGroupCrossRefDao;
 import it.niedermann.nextcloud.tables.database.dao.DefaultValueSelectionOptionCrossRefDao;
+import it.niedermann.nextcloud.tables.database.dao.DefaultValueUserGroupCrossRefDao;
 import it.niedermann.nextcloud.tables.database.dao.LinkValueDao;
 import it.niedermann.nextcloud.tables.database.dao.LocalChangeDao;
 import it.niedermann.nextcloud.tables.database.dao.RowDao;
@@ -179,6 +180,8 @@ public abstract class TablesDatabase extends RoomDatabase {
     public abstract DataDao getDataDao();
 
     public abstract DefaultValueSelectionOptionCrossRefDao getDefaultValueSelectionOptionCrossRefDao();
+
+    public abstract DefaultValueUserGroupCrossRefDao getDefaultValueUserGroupCrossRefDao();
 
     public abstract DataSelectionOptionCrossRefDao getDataSelectionOptionCrossRefDao();
 

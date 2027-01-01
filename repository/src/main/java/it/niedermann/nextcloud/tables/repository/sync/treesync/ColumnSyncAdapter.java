@@ -15,6 +15,7 @@ import com.nextcloud.android.sso.model.ocs.OcsResponse;
 import java.net.HttpURLConnection;
 import java.util.Collection;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 import java.util.logging.Logger;
@@ -35,6 +36,7 @@ import it.niedermann.nextcloud.tables.remote.tablesV2.creators.DataTypeCreatorSe
 import it.niedermann.nextcloud.tables.remote.tablesV2.model.ColumnV2Dto;
 import it.niedermann.nextcloud.tables.remote.tablesV2.model.CreateColumnResponseV2Dto;
 import it.niedermann.nextcloud.tables.remote.tablesV2.model.ENodeTypeV2Dto;
+import it.niedermann.nextcloud.tables.repository.sync.changes.DefaultUserGroups;
 import it.niedermann.nextcloud.tables.repository.sync.mapper.RemoteMapper;
 import it.niedermann.nextcloud.tables.repository.sync.mapper.tablesV1.ColumnRequestV1Mapper;
 import it.niedermann.nextcloud.tables.repository.sync.mapper.tablesV2.ColumnV2Mapper;
@@ -110,9 +112,12 @@ class ColumnSyncAdapter extends AbstractSyncAdapter<Table> {
     private CompletableFuture<Response<UpdateColumnResponseV1Dto>> updateRemote(@NonNull Account account, @NonNull Table table, @NonNull FullColumn fullColumn) {
         final var remoteId = fullColumn.getColumn().getRemoteId();
         return checkRemoteIdNotNull(remoteId)
-                .thenComposeAsync(v -> requestHelper.executeTablesV1Request(account, api -> api.updateColumn(
-                        requireNonNull(remoteId),
-                        columnRequestV1Mapper.apply(fullColumn))), workExecutor);
+                .thenComposeAsync(v -> requestHelper.executeTablesV1Request(account, api -> api.getColumn(requireNonNull(remoteId))), workExecutor)
+                // The server resets all properties which are missing in the request, so we have to send back those we don't know
+                .thenApplyAsync(response -> Optional.ofNullable(response.body())
+                        .map(columnRequestV1Mapper.apply(fullColumn)::withUnsupportedProperties)
+                        .orElseGet(() -> columnRequestV1Mapper.apply(fullColumn)), workExecutor)
+                .thenComposeAsync(request -> requestHelper.executeTablesV1Request(account, api -> api.updateColumn(requireNonNull(remoteId), request)), workExecutor);
     }
 
     @NonNull
@@ -246,6 +251,12 @@ class ColumnSyncAdapter extends AbstractSyncAdapter<Table> {
                                                 .handleAsync(provideDebugContext(table, column), workExecutor);
                                     }
 
+                                    if (column.getDataType().hasUserGroups()) {
+                                        return columnUpdateFuture
+                                                .thenRunAsync(() -> DefaultUserGroups.save(db, fullColumn), db.getSyncWriteExecutor())
+                                                .handleAsync(provideDebugContext(table, fullColumn), workExecutor);
+                                    }
+
                                     if (!column.getDataType().hasSelectionOptions()) {
                                         return columnUpdateFuture;
                                     }
@@ -277,40 +288,21 @@ class ColumnSyncAdapter extends AbstractSyncAdapter<Table> {
                                                 }
                                             }).toArray(CompletableFuture[]::new)), workExecutor)
                                             .thenRunAsync(() -> logger.info(() -> "----- ← Delete all selection options for column \"" + column + "\" except remoteId " + selectionOptionRemoteIds), workExecutor)
-                                            .thenRunAsync(() -> db.getSelectionOptionDao().deleteExcept(table.getId(), selectionOptionRemoteIds), db.getSyncWriteExecutor())
+                                            .thenRunAsync(() -> db.getSelectionOptionDao().deleteExcept(column.getId(), selectionOptionRemoteIds), db.getSyncWriteExecutor())
                                             .thenApplyAsync(v -> db.getSelectionOptionDao().getSelectionOptionRemoteIdsAndLocalIds(column.getId()), db.getSyncReadExecutor())
-                                            .thenApplyAsync(selectionOptionRemoteIdsToLocalIds -> {
-
-                                                final var existingSelectionOptionRemoteIds = selectionOptionRemoteIdsToLocalIds.keySet();
-
-                                                final var targetDefaultOptions = fullColumn.getDefaultSelectionOptions();
-                                                final var targetDefaultOptionRemoteIds = targetDefaultOptions.stream()
+                                            .thenAcceptAsync(selectionOptionRemoteIdsToLocalIds -> db.runInTransaction(() -> {
+                                                final var defaultOptionIds = fullColumn.getDefaultSelectionOptions().stream()
                                                         .map(SelectionOption::getRemoteId)
                                                         .filter(Objects::nonNull)
-                                                        .collect(toUnmodifiableSet());
-
-                                                final var toInsert = targetDefaultOptionRemoteIds
-                                                        .stream()
-                                                        .filter(existingSelectionOptionRemoteIds::contains)
                                                         .map(selectionOptionRemoteIdsToLocalIds::get)
                                                         .filter(Objects::nonNull)
-                                                        .map(selectionOptionId -> new DefaultValueSelectionOptionCrossRef(column.getId(), requireNonNull(selectionOptionId)))
                                                         .collect(toUnmodifiableSet());
 
-                                                final var toDelete = existingSelectionOptionRemoteIds
-                                                        .stream()
-                                                        .filter(remoteId -> targetDefaultOptions
-                                                                .stream()
-                                                                .noneMatch(selectionOption -> Objects.equals(selectionOption.getRemoteId(), remoteId)))
-                                                        .collect(toUnmodifiableSet());
-
-                                                return new CrudItems<>(toDelete, toInsert);
-
-                                            }, workExecutor)
-                                            .thenAcceptAsync(crudItems -> {
-                                                db.getDefaultValueSelectionOptionCrossRefDao().deleteExcept(column.getId(), crudItems.toDelete());
-                                                crudItems.toInsert().forEach(db.getDefaultValueSelectionOptionCrossRefDao()::upsert);
-                                            }, db.getSyncWriteExecutor())
+                                                db.getDefaultValueSelectionOptionCrossRefDao().deleteExcept(column.getId(), defaultOptionIds);
+                                                defaultOptionIds.stream()
+                                                        .map(selectionOptionId -> new DefaultValueSelectionOptionCrossRef(column.getId(), selectionOptionId))
+                                                        .forEach(db.getDefaultValueSelectionOptionCrossRefDao()::upsert);
+                                            }), db.getSyncWriteExecutor())
                                             .handleAsync(provideDebugContext(table, fullColumn, selectionOptions), workExecutor);
                                 }).toArray(CompletableFuture[]::new)), workExecutor)
                                 .thenRunAsync(() -> logger.info(() -> "--- ← Delete all columns except remoteId " + columnRemoteIds), workExecutor)
@@ -321,11 +313,5 @@ class ColumnSyncAdapter extends AbstractSyncAdapter<Table> {
                         yield completedFuture(null);
                     }
                 });
-    }
-
-    private record CrudItems<T>(
-            @NonNull Collection<Long> toDelete,
-            @NonNull Collection<T> toInsert
-    ) {
     }
 }

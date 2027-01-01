@@ -13,6 +13,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import it.niedermann.nextcloud.tables.database.entity.UserGroup;
+import it.niedermann.nextcloud.tables.database.entity.attributes.UserGroupAttributes;
 import it.niedermann.nextcloud.tables.database.model.EUserGroupType;
 
 public class UserGroupUtil {
@@ -47,6 +48,20 @@ public class UserGroupUtil {
     private static boolean isSame(@NonNull UserGroup first, @NonNull UserGroup second) {
         return first.getType() == second.getType()
                 && Objects.equals(first.getRemoteId(), second.getRemoteId());
+    }
+
+    /// @return only those entries which can be selected in a column with the given `attributes`
+    @NonNull
+    public static List<UserGroup> filterAllowed(@NonNull List<UserGroup> userGroups, @NonNull UserGroupAttributes attributes) {
+        return userGroups.stream()
+                .filter(userGroup -> switch (userGroup.getType()) {
+                    case USER -> attributes.usergroupSelectUsers();
+                    case GROUP -> attributes.usergroupSelectGroups();
+                    case TEAM -> attributes.usergroupSelectTeams();
+                    case UNKNOWN -> true;
+                })
+                .limit(attributes.usergroupMultipleItems() ? Long.MAX_VALUE : 1)
+                .toList();
     }
 
     @NonNull

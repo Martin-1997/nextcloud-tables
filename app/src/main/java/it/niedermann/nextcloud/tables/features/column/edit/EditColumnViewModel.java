@@ -7,13 +7,17 @@ import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
+import it.niedermann.android.reactivelivedata.ReactiveLiveData;
 import it.niedermann.nextcloud.tables.database.entity.Account;
+import it.niedermann.nextcloud.tables.database.entity.Column;
 import it.niedermann.nextcloud.tables.database.entity.SearchProvider;
 import it.niedermann.nextcloud.tables.database.entity.Table;
 import it.niedermann.nextcloud.tables.database.model.FullColumn;
+import it.niedermann.nextcloud.tables.remote.ocs.model.OcsAutocompleteResult;
 import it.niedermann.nextcloud.tables.repository.SearchRepository;
 import it.niedermann.nextcloud.tables.repository.TablesRepository;
 
@@ -37,6 +41,14 @@ public class EditColumnViewModel extends AndroidViewModel {
     @NonNull
     public CompletableFuture<Void> updateColumn(@NonNull Account account, @NonNull Table table, @NonNull FullColumn fullColumn) {
         return tablesRepository.updateColumn(account, table, fullColumn);
+    }
+
+    @NonNull
+    public LiveData<Collection<OcsAutocompleteResult>> getAutocompleteProposals(@NonNull Account account,
+                                                                                @NonNull Column column,
+                                                                                @NonNull String term) {
+        return new ReactiveLiveData<>(searchRepository.searchUser(account, column.getUserGroupAttributes(), term))
+                .map(results -> results);
     }
 
     @NonNull

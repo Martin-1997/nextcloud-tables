@@ -6,6 +6,7 @@ import androidx.annotation.NonNull;
 import androidx.fragment.app.FragmentManager;
 import androidx.viewbinding.ViewBinding;
 
+import it.niedermann.nextcloud.tables.database.entity.Account;
 import it.niedermann.nextcloud.tables.database.model.EDataType;
 import it.niedermann.nextcloud.tables.features.column.edit.SearchProviderSupplier;
 import it.niedermann.nextcloud.tables.features.column.edit.types.datetime.DateManager;
@@ -20,21 +21,30 @@ import it.niedermann.nextcloud.tables.features.column.edit.types.text.TextLineMa
 import it.niedermann.nextcloud.tables.features.column.edit.types.text.TextLinkManager;
 import it.niedermann.nextcloud.tables.features.column.edit.types.text.TextRichManager;
 import it.niedermann.nextcloud.tables.features.column.edit.types.unknown.UnknownManager;
+import it.niedermann.nextcloud.tables.features.column.edit.types.usergroup.UserGroupManager;
+import it.niedermann.nextcloud.tables.features.row.editor.ProposalProvider;
+import it.niedermann.nextcloud.tables.remote.ocs.model.OcsAutocompleteResult;
 
 public class ColumnEditViewFactory {
 
     private final Context context;
     private final FragmentManager fragmentManager;
     private final SearchProviderSupplier searchProviderSupplier;
+    private final Account account;
+    private final ProposalProvider<OcsAutocompleteResult> autocompleteProposalProvider;
 
     public ColumnEditViewFactory(
             @NonNull Context context,
             @NonNull FragmentManager fragmentManager,
-            @NonNull SearchProviderSupplier searchProviderSupplier
+            @NonNull SearchProviderSupplier searchProviderSupplier,
+            @NonNull Account account,
+            @NonNull ProposalProvider<OcsAutocompleteResult> autocompleteProposalProvider
     ) {
         this.context = context;
         this.fragmentManager = fragmentManager;
         this.searchProviderSupplier = searchProviderSupplier;
+        this.account = account;
+        this.autocompleteProposalProvider = autocompleteProposalProvider;
     }
 
     public ColumnEditView<? extends ViewBinding> createColumnEditView(@NonNull EDataType dataType) {
@@ -50,8 +60,8 @@ public class ColumnEditViewFactory {
             case NUMBER -> new NumberManager(context, fragmentManager);
             case NUMBER_PROGRESS -> new ProgressManager(context, fragmentManager);
             case NUMBER_STARS -> new StarsManager(context, fragmentManager);
-            // case USERGROUP -> new UserGroupManager(context, fragmentManager);
-            case USERGROUP, UNKNOWN -> new UnknownManager(context, fragmentManager);
+            case USERGROUP -> new UserGroupManager(context, account, autocompleteProposalProvider, fragmentManager);
+            case UNKNOWN -> new UnknownManager(context, fragmentManager);
         };
     }
 }

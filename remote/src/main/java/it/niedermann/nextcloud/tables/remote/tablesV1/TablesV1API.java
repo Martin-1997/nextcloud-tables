@@ -9,6 +9,8 @@ import static java.time.temporal.ChronoField.YEAR;
 
 import androidx.annotation.NonNull;
 
+import com.google.gson.JsonObject;
+
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeFormatterBuilder;
 import java.time.format.SignStyle;
@@ -65,6 +67,12 @@ public interface TablesV1API {
             .appendLiteral(' ')
             .append(FORMATTER_DATA_TIME)
             .toFormatter();
+
+    /**
+     * @since 0.4.0
+     */
+    @GET("columns/{columnRemoteId}")
+    Call<JsonObject> getColumn(@Path("columnRemoteId") long columnId);
 
     /**
      * @since 0.4.0
