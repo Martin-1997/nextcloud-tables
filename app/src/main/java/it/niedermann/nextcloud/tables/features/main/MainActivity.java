@@ -317,6 +317,11 @@ public class MainActivity extends AppCompatActivity {
         final var id = item.getItemId();
         if (id == R.id.account_switcher) {
             AccountSwitcherDialog.newInstance().show(getSupportFragmentManager(), AccountSwitcherDialog.class.getSimpleName());
+        } else if (id == R.id.export_csv) {
+            if (binding.fragment.getFragment() instanceof ViewTableFragment viewTableFragment) {
+                viewTableFragment.exportCsv();
+            }
+            return true;
         }
         return super.onOptionsItemSelected(item);
     }

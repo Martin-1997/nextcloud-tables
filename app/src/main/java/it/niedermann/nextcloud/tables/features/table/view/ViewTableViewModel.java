@@ -1,5 +1,16 @@
 package it.niedermann.nextcloud.tables.features.table.view;
 
+import android.net.Uri;
+import androidx.core.content.FileProvider;
+import androidx.lifecycle.Observer;
+import java.io.BufferedOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.time.LocalDateTime;
+import java.util.concurrent.CompletionException;
+import it.niedermann.nextcloud.tables.util.CsvExporter;
 import android.app.Application;
 import android.util.Range;
 
@@ -48,6 +59,7 @@ public class ViewTableViewModel extends AndroidViewModel {
     private final TableQueryProcessor tableQueryProcessor = new TableQueryProcessor();
     /// One thread only to keep the order of the results
     private final ExecutorService queryExecutor = Executors.newSingleThreadExecutor();
+    private final ExecutorService exportExecutor = Executors.newSingleThreadExecutor();
 
     public ViewTableViewModel(@NonNull Application application,
                               @NonNull SavedStateHandle savedStateHandle) {
@@ -120,10 +132,64 @@ public class ViewTableViewModel extends AndroidViewModel {
         savedStateHandle.set("tableQuery", query);
     }
 
+    /// Exports the current table. The app might have been restarted while the user was choosing the file,
+    /// therefore the rows are loaded again instead of relying on a displayed state.
+    @NonNull
+    public CompletableFuture<Void> exportCsv(@NonNull Uri uri) {
+        final var result = new CompletableFuture<FullTable>();
+        final var uiState = getUiState();
+        uiState.observeForever(new Observer<>() {
+            @Override
+            public void onChanged(@Nullable UiState state) {
+                if (state != null && state.currentFullTable() != null) {
+                    uiState.removeObserver(this);
+                    result.complete(state.currentFullTable());
+                }
+            }
+        });
+        return result.thenAcceptAsync(fullTable -> {
+            // "wt" truncates a file which is going to be overwritten
+            try (final var outputStream = getApplication().getContentResolver().openOutputStream(uri, "wt")) {
+                if (outputStream == null) {
+                    throw new IOException("Could not open " + uri);
+                }
+                new CsvExporter(getApplication()).write(fullTable, outputStream);
+            } catch (IOException e) {
+                throw new CompletionException(e);
+            }
+        }, exportExecutor);
+    }
+
+    /// @return address of a temporary file other apps can get access to
+    @NonNull
+    public CompletableFuture<Uri> exportCsvForSharing(@NonNull FullTable fullTable) {
+        return CompletableFuture.supplyAsync(() -> {
+            final var directory = new File(getApplication().getCacheDir(), "exports");
+            try {
+                Files.createDirectories(directory.toPath());
+                final var previousExports = directory.listFiles();
+                if (previousExports != null) {
+                    for (final var file : previousExports) {
+                        Files.deleteIfExists(file.toPath());
+                    }
+                }
+
+                final var file = new File(directory, CsvExporter.getFileName(fullTable.getTable(), LocalDateTime.now()));
+                try (final var outputStream = new BufferedOutputStream(new FileOutputStream(file))) {
+                    new CsvExporter(getApplication()).write(fullTable, outputStream);
+                }
+                return FileProvider.getUriForFile(getApplication(), getApplication().getPackageName() + ".files", file);
+            } catch (IOException e) {
+                throw new CompletionException(e);
+            }
+        }, exportExecutor);
+    }
+
     @Override
     protected void onCleared() {
         super.onCleared();
         queryExecutor.shutdown();
+        exportExecutor.shutdown();
     }
 
     public void requestRowPositionRange(@NonNull Range<Long> tableFilter) {

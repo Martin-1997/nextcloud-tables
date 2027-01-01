@@ -1,6 +1,9 @@
 package it.niedermann.nextcloud.tables.features.table.view;
 
+import android.content.ClipData;
 import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.util.Range;
 import android.view.LayoutInflater;
@@ -8,6 +11,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.PopupMenu;
@@ -19,6 +24,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
+import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -29,6 +35,7 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import com.google.android.material.chip.Chip;
 import it.niedermann.nextcloud.tables.util.SimpleTextWatcher;
+import it.niedermann.nextcloud.tables.util.CsvExporter;
 import it.niedermann.nextcloud.tables.util.FilterFormatter;
 import it.niedermann.nextcloud.tables.repository.query.TableQuery;
 import it.niedermann.nextcloud.tables.database.model.FullTable;
@@ -63,6 +70,9 @@ public class ViewTableFragment extends Fragment {
     private Long lastTableId = null;
     @Nullable
     private ViewTableViewModel.UiState currentState = null;
+
+    private final ActivityResultLauncher<String> createCsvFile = registerForActivityResult(
+            new ActivityResultContracts.CreateDocument(CsvExporter.MIME_TYPE), this::saveCsv);
 
     @Override
     public void onAttach(@NonNull Context context) {
@@ -126,6 +136,64 @@ public class ViewTableFragment extends Fragment {
         binding.search.setText(null);
         binding.search.clearFocus();
         binding.searchWrapper.setVisibility(View.GONE);
+    }
+
+    /// Lets the user save or share the displayed rows
+    public void exportCsv() {
+        final var fullTable = Optional.ofNullable(currentState).map(ViewTableViewModel.UiState::currentFullTable).orElse(null);
+        if (binding == null || fullTable == null) {
+            Toast.makeText(requireContext(), R.string.export_no_table, Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.export_csv)
+                .setMessage(currentState.query().isRestricting() ? getString(R.string.export_csv_message) : null)
+                .setPositiveButton(R.string.export_save, (dialog, which) -> createCsvFile.launch(CsvExporter.getFileName(fullTable.getTable(), LocalDateTime.now())))
+                .setNegativeButton(R.string.export_share, (dialog, which) -> shareCsv(fullTable))
+                .setNeutralButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    /// @param uri `null` if the user did not choose a file
+    private void saveCsv(@Nullable Uri uri) {
+        if (uri == null) {
+            return;
+        }
+
+        final var context = requireContext().getApplicationContext();
+        viewTableViewModel.exportCsv(uri).whenCompleteAsync((result, exception) -> {
+            if (exception == null) {
+                Toast.makeText(context, R.string.export_done, Toast.LENGTH_SHORT).show();
+            } else {
+                showException(exception);
+            }
+        }, ContextCompat.getMainExecutor(context));
+    }
+
+    private void shareCsv(@NonNull FullTable fullTable) {
+        viewTableViewModel.exportCsvForSharing(fullTable).whenCompleteAsync((uri, exception) -> {
+            if (exception != null) {
+                showException(exception);
+            } else if (isAdded()) {
+                final var intent = new Intent(Intent.ACTION_SEND)
+                        .setType(CsvExporter.MIME_TYPE)
+                        .putExtra(Intent.EXTRA_STREAM, uri)
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                // Required to grant the permission to the preview of the system dialog, too
+                intent.setClipData(ClipData.newRawUri(null, uri));
+                startActivity(Intent.createChooser(intent, getString(R.string.export_csv)));
+            }
+        }, ContextCompat.getMainExecutor(requireContext()));
+    }
+
+    private void showException(@NonNull Throwable exception) {
+        if (isAdded() && !getChildFragmentManager().isStateSaved()) {
+            final var account = Optional.ofNullable(currentState).map(ViewTableViewModel.UiState::account).orElse(null);
+            ExceptionDialogFragment.newInstance(exception, account).show(getChildFragmentManager(), ExceptionDialogFragment.class.getSimpleName());
+        } else {
+            logger.log(Level.SEVERE, exception.getMessage(), exception);
+        }
     }
 
     @NonNull

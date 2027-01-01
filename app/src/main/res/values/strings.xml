@@ -233,4 +233,10 @@
     <string name="sorted_descending">Sorted descending</string>
     <string name="unknown_column">Unknown column</string>
     <string name="column_not_synchronized">This column has to be synchronized first.</string>
+    <string name="export_csv">Export as CSV</string>
+    <string name="export_csv_message">Only rows matching your search and filters are exported.</string>
+    <string name="export_save">Save</string>
+    <string name="export_share">Share</string>
+    <string name="export_done">Table exported</string>
+    <string name="export_no_table">Open a table first.</string>
 </resources>
