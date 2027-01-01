@@ -1,0 +1,103 @@
+package it.niedermann.nextcloud.tables.database;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+
+import android.content.Context;
+import android.database.sqlite.SQLiteDatabase;
+
+import com.google.gson.JsonParser;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
+import it.niedermann.nextcloud.tables.database.entity.LocalChange;
+
+/// Opens databases of former app versions the same way the app does
+@RunWith(RobolectricTestRunner.class)
+public class MigrationTest {
+
+    private static final Path SCHEMAS = Path.of("schemas", "it.niedermann.nextcloud.tables.database.TablesDatabase");
+
+    private final Context context = RuntimeEnvironment.getApplication();
+
+    @Test
+    public void from6To7_keepsEditedRowsAndMarksTheirCellsAsChanged() throws IOException {
+        final var name = "migration-6-7.sqlite";
+
+        try (final var old = createDatabase(name, 6)) {
+            old.execSQL("PRAGMA foreign_keys = OFF");
+            insert(old, "Row", "id, accountId, tableId, remoteId, status", "1, 1, 1, 100, 'LOCAL_EDITED'");
+            insert(old, "Row", "id, accountId, tableId, remoteId, status", "2, 1, 1, 200, NULL");
+            insert(old, "Row", "id, accountId, tableId, remoteId, status", "3, 1, 1, NULL, 'LOCAL_EDITED'");
+            insert(old, "Data", "id, rowId, columnId, remoteColumnId, stringValue", "1, 1, 1, 11, 'edited'");
+            insert(old, "Data", "id, rowId, columnId, remoteColumnId, stringValue", "2, 2, 1, 11, 'synchronized'");
+            insert(old, "Data", "id, rowId, columnId, remoteColumnId, stringValue", "3, 3, 1, 11, 'created'");
+        }
+
+        final var db = TablesDatabase.create(context, name);
+        try (final var cursor = db.getOpenHelper().getReadableDatabase().query("SELECT stringValue FROM Data ORDER BY id")) {
+            cursor.moveToFirst();
+            assertEquals("Nothing must get lost", 3, cursor.getCount());
+            assertEquals("edited", cursor.getString(0));
+        }
+
+        final List<LocalChange> changes = runAsync(() -> db.getLocalChangeDao().getByRow(1));
+        assertEquals(1, changes.size());
+        assertEquals(1, changes.get(0).getColumnId());
+        assertEquals(1, changes.get(0).getRevision());
+        assertFalse("It's unknown what the cell looked like before", changes.get(0).isBaseKnown());
+        assertFalse(changes.get(0).isConflict());
+        assertNull(changes.get(0).getServerValue());
+        assertEquals(List.of(), runAsync(() -> db.getLocalChangeDao().getByRow(2)));
+        assertEquals(List.of(), runAsync(() -> db.getLocalChangeDao().getByRow(3)));
+        db.close();
+    }
+
+    private <T> T runAsync(java.util.function.Supplier<T> supplier) {
+        return java.util.concurrent.CompletableFuture.supplyAsync(supplier).join();
+    }
+
+    private void insert(SQLiteDatabase db, String table, String columns, String values) {
+        db.execSQL("INSERT INTO `" + table + "` (" + columns + ") VALUES (" + values + ")");
+    }
+
+    /// Creates an empty database from the exported schema of the given version
+    private SQLiteDatabase createDatabase(String name, int version) throws IOException {
+        final var file = context.getDatabasePath(name);
+        Files.createDirectories(file.getParentFile().toPath());
+
+        final var db = SQLiteDatabase.openOrCreateDatabase(file, null);
+        final var schema = JsonParser
+                .parseString(Files.readString(SCHEMAS.resolve(version + ".json")))
+                .getAsJsonObject()
+                .getAsJsonObject("database");
+
+        for (final var element : schema.getAsJsonArray("entities")) {
+            final var entity = element.getAsJsonObject();
+            final var tableName = entity.get("tableName").getAsString();
+            db.execSQL(entity.get("createSql").getAsString().replace("${TABLE_NAME}", tableName));
+
+            if (entity.has("indices")) {
+                for (final var index : entity.getAsJsonArray("indices")) {
+                    db.execSQL(index.getAsJsonObject().get("createSql").getAsString().replace("${TABLE_NAME}", tableName));
+                }
+            }
+        }
+
+        for (final var query : schema.getAsJsonArray("setupQueries")) {
+            db.execSQL(query.getAsString());
+        }
+
+        db.setVersion(version);
+        return db;
+    }
+}

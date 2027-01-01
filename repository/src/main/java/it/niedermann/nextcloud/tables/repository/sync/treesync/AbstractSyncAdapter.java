@@ -36,11 +36,18 @@ abstract class AbstractSyncAdapter<TParentEntity extends AbstractEntity> impleme
 
     protected AbstractSyncAdapter(@NonNull Context context,
                                   @Nullable SyncStatusReporter reporter) {
+        this(context, reporter, TablesDatabase.getInstance(context.getApplicationContext()), new RequestHelper(context));
+    }
+
+    protected AbstractSyncAdapter(@NonNull Context context,
+                                  @Nullable SyncStatusReporter reporter,
+                                  @NonNull TablesDatabase db,
+                                  @NonNull RequestHelper requestHelper) {
         this.context = context.getApplicationContext();
-        this.db = TablesDatabase.getInstance(this.context);
+        this.db = db;
         this.serverErrorHandler = new ServerErrorHandler(this.context);
         this.workExecutor = SharedExecutors.getCPUExecutor();
-        this.requestHelper = new RequestHelper(this.context);
+        this.requestHelper = requestHelper;
         this.reporter = reporter;
     }
 

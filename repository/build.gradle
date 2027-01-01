@@ -50,6 +50,7 @@ dependencies {
     implementation libs.androidx.work.runtime
 
     testImplementation libs.junit
+    testImplementation libs.mockito.core
     testImplementation libs.robolectric
     androidTestImplementation libs.androidx.test.ext.junit
     androidTestImplementation libs.androidx.test.espresso.core

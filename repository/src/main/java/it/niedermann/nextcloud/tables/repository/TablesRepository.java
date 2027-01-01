@@ -7,7 +7,6 @@ import static java.util.function.Predicate.not;
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
 import android.content.Context;
-import android.util.Pair;
 import android.util.Range;
 
 import androidx.annotation.AnyThread;
@@ -37,6 +36,7 @@ import it.niedermann.nextcloud.tables.database.entity.Column;
 import it.niedermann.nextcloud.tables.database.entity.Data;
 import it.niedermann.nextcloud.tables.database.entity.DataSelectionOptionCrossRef;
 import it.niedermann.nextcloud.tables.database.entity.DefaultValueSelectionOptionCrossRef;
+import it.niedermann.nextcloud.tables.database.entity.LocalChange;
 import it.niedermann.nextcloud.tables.database.entity.Row;
 import it.niedermann.nextcloud.tables.database.entity.SelectionOption;
 import it.niedermann.nextcloud.tables.database.entity.Table;
@@ -48,6 +48,7 @@ import it.niedermann.nextcloud.tables.database.model.LinkValueWithProviderId;
 import it.niedermann.nextcloud.tables.remote.tablesV2.model.EPermissionV2Dto;
 import it.niedermann.nextcloud.tables.repository.exception.InsufficientPermissionException;
 import it.niedermann.nextcloud.tables.repository.sync.SyncScheduler;
+import it.niedermann.nextcloud.tables.repository.sync.changes.RowStore;
 import it.niedermann.nextcloud.tables.repository.sync.report.SyncStatusReporter;
 import it.niedermann.nextcloud.tables.repository.util.ColumnReorderUtil;
 
@@ -56,11 +57,13 @@ public class TablesRepository extends AbstractRepository {
 
     private final Logger logger = Logger.getLogger(TablesRepository.class.getSimpleName());
     private final ColumnReorderUtil columnReorderUtil;
+    private final RowStore rowStore;
 
     @MainThread
     public TablesRepository(@NonNull Context context) {
         super(context);
         this.columnReorderUtil = new ColumnReorderUtil();
+        this.rowStore = new RowStore(db);
     }
 
     /// @noinspection UnusedReturnValue
@@ -430,123 +433,89 @@ public class TablesRepository extends AbstractRepository {
                 throw new CompletionException(new InsufficientPermissionException(EPermissionV2Dto.UPDATE));
             }
 
-            row.setStatus(DBStatus.LOCAL_EDITED);
             row.setAccountId(account.getId());
 
             return row;
 
         }, workExecutor)
-                .thenAcceptAsync(db.getRowDao()::update, db.getUserInteractionWriteExecutor())
-                .thenComposeAsync(v -> updateData(fullDataSet, row), workExecutor)
-                .thenAcceptAsync(v -> db.getDataDao().deleteRowIfEmpty(row.getId()), db.getUserInteractionWriteExecutor())
+                .thenAcceptAsync(v -> rowStore.saveLocalEdits(row, fullDataSet, account.getTablesVersion()), db.getUserInteractionWriteExecutor())
                 .thenApplyAsync(v -> account, workExecutor)
                 .thenAcceptAsync(this::schedulePush, workExecutor);
     }
 
-    @NonNull
-    private CompletableFuture<Void> updateData(@NonNull Collection<FullData> fullDataSet,
-                                               @NonNull Row row) {
-        return completedFuture(fullDataSet)
-                .thenApplyAsync(Collection::stream, workExecutor)
-                .thenApplyAsync(stream -> stream.map(fullData -> runAsync(() -> fullData.getData().setRowId(row.getId()), workExecutor)
-                        .thenApplyAsync(v -> db.getDataDao().exists(
-                                fullData.getData().getColumnId(),
-                                fullData.getData().getRowId()), db.getUserInteractionReadExecutor())
-                        .thenApplyAsync(exists -> {
-                            if (exists) {
-                                db.getDataDao().update(fullData.getData());
-
-                            } else {
-                                final var insertedDataId = db.getDataDao().insert(fullData.getData());
-                                fullData.getData().setId(insertedDataId);
-                            }
-
-                            return fullData;
-                        }, db.getUserInteractionWriteExecutor())
-                        .thenComposeAsync(this::updateSelectionOptionCrossRefs, workExecutor)
-                        .thenComposeAsync(fd -> this.updateLinkValue(fd, row.getAccountId()), workExecutor)
-                ), workExecutor)
-                .thenApplyAsync(completableFutureStream -> completableFutureStream.toArray(CompletableFuture[]::new), workExecutor)
-                .thenComposeAsync(CompletableFuture::allOf, workExecutor);
+    /// @return all changes of the given [Table] the user has to decide about because the server has a different state
+    @MainThread
+    public LiveData<List<LocalChange>> getUnresolvedChanges$(@NonNull Table table) {
+        return new ReactiveLiveData<>(db.getLocalChangeDao().getUnresolved$(table.getId()))
+                .distinctUntilChanged();
     }
 
+    /// @return [Optional#empty()] if row or column do not exist anymore
+    @AnyThread
     @NonNull
-    private CompletableFuture<FullData> updateSelectionOptionCrossRefs(@NonNull FullData fullData) {
-        if (!fullData.getDataType().hasSelectionOptions()) {
-            return completedFuture(fullData);
-        }
+    public CompletableFuture<Optional<ChangeDetails>> getChangeDetails(@NonNull Account account,
+                                                                       @NonNull LocalChange localChange) {
+        return supplyAsync(() -> {
+            final var row = db.getRowDao().get(localChange.getRowId());
 
-        return completedFuture(fullData)
-                .thenApplyAsync(res -> db.getDataSelectionOptionCrossRefDao().getCrossRefs(fullData.getData().getId()), db.getUserInteractionReadExecutor())
-                .thenApplyAsync(storedCrossRefs -> {
+            if (row == null) {
+                return Optional.empty();
+            }
 
-                    final var editedCrossRefs = fullData.getSelectionOptions().stream()
-                            .map(selectionOption -> new DataSelectionOptionCrossRef(fullData.getData().getId(), selectionOption.getId()))
-                            .collect(toUnmodifiableSet());
+            final var columns = db.getColumnDao().getNotDeletedColumns(row.getTableId());
+            final var rowData = db.getDataDao().getColumnIdAndFullData(row.getId());
 
-                    final var toAdd = editedCrossRefs
-                            .stream()
-                            .filter(not(storedCrossRefs::contains))
-                            .collect(toUnmodifiableSet());
-
-                    final var toDelete = storedCrossRefs
-                            .stream()
-                            .filter(not(editedCrossRefs::contains))
-                            .collect(toUnmodifiableSet());
-
-                    return new Pair<>(toAdd, toDelete);
-
-                }, workExecutor)
-                .thenApplyAsync(args -> {
-
-                    for (final var toAdd : args.first) {
-                        db.getDataSelectionOptionCrossRefDao().insert(toAdd);
-                    }
-
-                    for (final var toDelete : args.second) {
-                        db.getDataSelectionOptionCrossRefDao().delete(toDelete);
-                    }
-
-                    return fullData;
-
-                }, db.getUserInteractionWriteExecutor());
+            return columns.stream()
+                    .filter(column -> column.getColumn().getId() == localChange.getColumnId())
+                    .findAny()
+                    .map(column -> new ChangeDetails(
+                            columns,
+                            rowData,
+                            column,
+                            rowStore.getServerValue(account.getId(), localChange, column, account.getTablesVersion())));
+        }, db.getUserInteractionReadExecutor());
     }
 
+    @AnyThread
     @NonNull
-    private CompletableFuture<FullData> updateLinkValue(@NonNull FullData fullData, long accountId) {
-        if (!fullData.getDataType().hasLinkValue()) {
-            return completedFuture(fullData);
-        }
+    public CompletableFuture<Void> keepLocalValue(@NonNull Account account,
+                                                  @NonNull LocalChange localChange,
+                                                  @NonNull FullColumn fullColumn) {
+        return runAsync(() -> rowStore.keepLocalValue(account.getId(), localChange, fullColumn, account.getTablesVersion()), db.getUserInteractionWriteExecutor())
+                .thenRunAsync(() -> this.schedulePush(account), workExecutor);
+    }
 
-        final var linkValueWithProviderId = Optional
-                .of(fullData)
-                .map(FullData::getLinkValueWithProviderRemoteId);
+    @AnyThread
+    @NonNull
+    public CompletableFuture<Void> useServerValue(@NonNull Account account,
+                                                  @NonNull LocalChange localChange,
+                                                  @NonNull FullColumn fullColumn) {
+        return runAsync(() -> rowStore.useServerValue(account.getId(), localChange, fullColumn, account.getTablesVersion()), db.getUserInteractionWriteExecutor());
+    }
 
-        final var optionalLinkValue = linkValueWithProviderId
-                .map(LinkValueWithProviderId::getLinkValue);
+    @AnyThread
+    @NonNull
+    public CompletableFuture<Void> restoreRowDeletedOnServer(@NonNull Account account, long rowId) {
+        return runAsync(() -> rowStore.restoreDeletedRow(rowId), db.getUserInteractionWriteExecutor())
+                .thenRunAsync(() -> this.schedulePush(account), workExecutor);
+    }
 
-        final var providerId = linkValueWithProviderId
-                .map(LinkValueWithProviderId::getProviderId);
+    @AnyThread
+    @NonNull
+    public CompletableFuture<Void> discardRowDeletedOnServer(long rowId) {
+        return runAsync(() -> rowStore.discardDeletedRow(rowId), db.getUserInteractionWriteExecutor());
+    }
 
-        if (optionalLinkValue.isPresent()) {
-            final var linkValue = optionalLinkValue.get();
-            linkValue.setDataId(fullData.getData().getId());
-
-            return supplyAsync(() -> db.getSearchProviderDao().getSearchProviderId(accountId, providerId.orElse(null)), db.getUserInteractionReadExecutor())
-                    .thenAcceptAsync(linkValue::setProviderId, workExecutor)
-                    .thenRunAsync(() -> db.getLinkValueDao().upsertLinkValueAndUpdateData(linkValue), db.getUserInteractionWriteExecutor())
-                    .thenApplyAsync(v -> {
-                        fullData.getData().getValue().setLinkValueRef(fullData.getData().getId());
-                        return fullData;
-                    }, workExecutor);
-
-        } else {
-            return runAsync(() -> db.getLinkValueDao().delete(fullData.getData().getId()), db.getUserInteractionWriteExecutor())
-                    .thenApplyAsync(v -> {
-                        fullData.getData().getValue().setLinkValueRef(null);
-                        return fullData;
-                    }, workExecutor);
-        }
+    /// @param columns     all columns of the table in their order
+    /// @param rowData     IDs of columns and local values of the affected row
+    /// @param column      affected column
+    /// @param serverValue current value of the affected cell on the server
+    public record ChangeDetails(
+            @NonNull List<FullColumn> columns,
+            @NonNull Map<Long, FullData> rowData,
+            @NonNull FullColumn column,
+            @NonNull FullData serverValue
+    ) {
     }
 
     @AnyThread

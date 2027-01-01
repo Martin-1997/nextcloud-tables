@@ -42,9 +42,16 @@ public interface DataDao extends GenericDao<Data> {
             SELECT d.id
             FROM Data d
             WHERE d.rowId = :rowId
-            AND d.remoteColumnId = :remoteColumnId
+            AND d.columnId = :columnId
             """)
-    Long getDataIdForCoordinates(long remoteColumnId, long rowId);
+    Long getDataId(long rowId, long columnId);
+
+    @Query("""
+            DELETE FROM Data
+            WHERE rowId = :rowId
+            AND columnId = :columnId
+            """)
+    void delete(long rowId, long columnId);
 
     @Transaction
     @Query("""
@@ -60,6 +67,11 @@ public interface DataDao extends GenericDao<Data> {
             AND id NOT IN (
                 SELECT xRef.dataId
                 FROM DataSelectionOptionCrossRef xRef
+                WHERE xRef.dataId = id
+            )
+            AND id NOT IN (
+                SELECT xRef.dataId
+                FROM DataUserGroupCrossRef xRef
                 WHERE xRef.dataId = id
             )
             """)

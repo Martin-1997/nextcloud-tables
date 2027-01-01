@@ -92,6 +92,12 @@ public interface TablesV1API {
     /**
      * @since 0.4.0
      */
+    @GET("rows/{rowId}")
+    Call<FetchRowResponseV1Dto> getRow(@Path("rowId") long rowId);
+
+    /**
+     * @since 0.4.0
+     */
     @PUT("rows/{rowId}")
     Call<UpdateRowResponseV1Dto> updateRow(@Path("rowId")
                                            @Query("id") long rowId,

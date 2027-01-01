@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import it.niedermann.nextcloud.tables.database.entity.Row;
+import it.niedermann.nextcloud.tables.database.model.EDataType;
 import it.niedermann.nextcloud.tables.database.model.FullColumn;
 import it.niedermann.nextcloud.tables.database.model.FullData;
 import it.niedermann.nextcloud.tables.database.model.FullRow;
@@ -82,6 +83,11 @@ public class CreateRowResponseV2Mapper {
         final var data = new HashMap<Long, JsonElement>(fullDataSet.size());
 
         for (final var fullData : fullDataSet) {
+            if (fullData.getDataType() == EDataType.UNKNOWN) {
+                // We don't know how to write those values properly
+                continue;
+            }
+
             final var service = registry.getService(fullData.getDataType());
             try {
                 data.put(

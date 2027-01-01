@@ -5,8 +5,6 @@ import androidx.annotation.NonNull;
 import com.google.gson.JsonElement;
 
 import java.util.ArrayList;
-import java.util.Collection;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -19,7 +17,6 @@ import it.niedermann.nextcloud.tables.database.model.FullData;
 import it.niedermann.nextcloud.tables.database.model.FullRow;
 import it.niedermann.nextcloud.tables.database.model.TablesVersion;
 import it.niedermann.nextcloud.tables.remote.tablesV1.model.FetchRowResponseV1Dto;
-import it.niedermann.nextcloud.tables.remote.tablesV1.model.UpdateRowRequestV1Dto;
 import it.niedermann.nextcloud.tables.repository.sync.treesync.TreeSyncExceptionWithContext;
 import it.niedermann.nextcloud.tables.shared.FeatureToggle;
 
@@ -84,23 +81,5 @@ public class FetchAndPutRowV1Mapper {
         fullRow.setRow(row);
 
         return fullRow;
-    }
-
-    @NonNull
-    public UpdateRowRequestV1Dto toJsonElement(@NonNull TablesVersion version,
-                                               @NonNull Collection<FullData> fullDataSet) {
-        final var data = new HashMap<Long, JsonElement>(fullDataSet.size());
-
-        for (final var fullData : fullDataSet) {
-            final var service = registry.getService(fullData.getDataType());
-
-            try {
-                data.put(fullData.getData().getRemoteColumnId(), service.toRemoteValue(fullData, fullData.getDataType(), version));
-            } catch (Throwable throwable) {
-                throw new TreeSyncExceptionWithContext(throwable).provide(fullData, version);
-            }
-        }
-
-        return new UpdateRowRequestV1Dto(data);
     }
 }

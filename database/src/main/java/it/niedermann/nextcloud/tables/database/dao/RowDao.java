@@ -9,6 +9,7 @@ import androidx.room.Transaction;
 import java.util.List;
 import java.util.Map;
 
+import it.niedermann.nextcloud.tables.database.DBStatus;
 import it.niedermann.nextcloud.tables.database.entity.Row;
 import it.niedermann.nextcloud.tables.database.entity.Table;
 import it.niedermann.nextcloud.tables.database.model.FullRow;
@@ -127,12 +128,38 @@ public interface RowDao extends GenericDao<Row> {
             @MapColumn(columnName = "remoteId") Long,
             @MapColumn(columnName = "id") Long> getRowRemoteAndLocalIds(long tableId);
 
+    /// @return only rows that are known to the server. Rows that have not been pushed yet are not contained.
     @Query("""
             SELECT r.id
             FROM `Row` r
             WHERE r.tableId = :tableId
+            AND r.remoteId IS NOT NULL
             """)
-    List<Long> getIds(long tableId);
+    List<Long> getIdsOfPushedRows(long tableId);
+
+    @Transaction
+    @Query("""
+            SELECT r.*
+            FROM `Row` r
+            WHERE r.id = :id
+            """)
+    FullRow getFullRow(long id);
+
+    /// Does not touch a row which has been deleted locally in the meantime
+    @Query("""
+            UPDATE `Row`
+            SET status = :status
+            WHERE id = :id
+            AND status IS NOT 'LOCAL_DELETED'
+            """)
+    void updateStatusIfNotDeleted(long id, DBStatus status);
+
+    @Query("""
+            UPDATE `Row`
+            SET remoteId = :remoteId
+            WHERE id = :id
+            """)
+    void updateRemoteId(long id, Long remoteId);
 
     @Query("""
             SELECT r.id

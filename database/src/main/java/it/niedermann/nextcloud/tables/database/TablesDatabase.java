@@ -3,6 +3,7 @@ package it.niedermann.nextcloud.tables.database;
 import android.content.Context;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.VisibleForTesting;
 import androidx.room.AutoMigration;
 import androidx.room.Database;
 import androidx.room.Room;
@@ -27,6 +28,7 @@ import it.niedermann.nextcloud.tables.database.dao.DataSelectionOptionCrossRefDa
 import it.niedermann.nextcloud.tables.database.dao.DataUserGroupCrossRefDao;
 import it.niedermann.nextcloud.tables.database.dao.DefaultValueSelectionOptionCrossRefDao;
 import it.niedermann.nextcloud.tables.database.dao.LinkValueDao;
+import it.niedermann.nextcloud.tables.database.dao.LocalChangeDao;
 import it.niedermann.nextcloud.tables.database.dao.RowDao;
 import it.niedermann.nextcloud.tables.database.dao.SearchProviderDao;
 import it.niedermann.nextcloud.tables.database.dao.SelectionOptionDao;
@@ -40,6 +42,7 @@ import it.niedermann.nextcloud.tables.database.entity.DataUserGroupCrossRef;
 import it.niedermann.nextcloud.tables.database.entity.DefaultValueSelectionOptionCrossRef;
 import it.niedermann.nextcloud.tables.database.entity.DefaultValueUserGroupCrossRef;
 import it.niedermann.nextcloud.tables.database.entity.LinkValue;
+import it.niedermann.nextcloud.tables.database.entity.LocalChange;
 import it.niedermann.nextcloud.tables.database.entity.Row;
 import it.niedermann.nextcloud.tables.database.entity.SearchProvider;
 import it.niedermann.nextcloud.tables.database.entity.SelectionOption;
@@ -51,6 +54,7 @@ import it.niedermann.nextcloud.tables.database.migration.Migration_2_3;
 import it.niedermann.nextcloud.tables.database.migration.Migration_3_4;
 import it.niedermann.nextcloud.tables.database.migration.Migration_4_5;
 import it.niedermann.nextcloud.tables.database.migration.Migration_5_6;
+import it.niedermann.nextcloud.tables.database.migration.Migration_6_7;
 import it.niedermann.nextcloud.tables.shared.SharedExecutors;
 
 @Database(
@@ -69,12 +73,14 @@ import it.niedermann.nextcloud.tables.shared.SharedExecutors;
                 SearchProvider.class,
                 TextAllowedPattern.class,
                 LinkValue.class,
+                LocalChange.class,
         },
         autoMigrations = {
                 @AutoMigration(from = 3, to = 4, spec = Migration_3_4.class),
                 @AutoMigration(from = 4, to = 5, spec = Migration_4_5.class),
+                @AutoMigration(from = 6, to = 7, spec = Migration_6_7.class),
         },
-        version = 6
+        version = 7
 )
 @TypeConverters({
         DBStatusConverter.class,
@@ -123,15 +129,16 @@ public abstract class TablesDatabase extends RoomDatabase {
         if (instance == null) {
             synchronized (TablesDatabase.class) {
                 if (instance == null) {
-                    instance = create(context.getApplicationContext());
+                    instance = create(context.getApplicationContext(), DB_NAME);
                 }
             }
         }
         return instance;
     }
 
-    private static TablesDatabase create(@NonNull final Context context) {
-        return Room.databaseBuilder(context, TablesDatabase.class, DB_NAME)
+    @VisibleForTesting
+    static TablesDatabase create(@NonNull final Context context, @NonNull final String name) {
+        return Room.databaseBuilder(context, TablesDatabase.class, name)
                 .addMigrations(
                         new Migration_1_2(),
                         new Migration_2_3(),
@@ -181,4 +188,6 @@ public abstract class TablesDatabase extends RoomDatabase {
     public abstract UserGroupDao getUserGroupDao();
 
     public abstract LinkValueDao getLinkValueDao();
+
+    public abstract LocalChangeDao getLocalChangeDao();
 }
