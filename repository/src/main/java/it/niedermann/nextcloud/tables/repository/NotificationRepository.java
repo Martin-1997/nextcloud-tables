@@ -41,7 +41,7 @@ public class NotificationRepository {
     public CompletableFuture<Set<NotificationSetting>> getSettings(@NonNull Account account, @NonNull ShareTarget target) {
         return requestHelper.executeTablesV2Request(account, api -> api.getNotificationConfig(target.isView() ? ENodeTypeV2Dto.VIEW : ENodeTypeV2Dto.TABLE, target.remoteId()))
                 .thenApply(response -> {
-                    final var config = getBody(response).ocs.data;
+                    final var config = getBody(response).ocs().data();
                     final var settings = EnumSet.noneOf(NotificationSetting.class);
                     if (config.notifyRow()) {
                         settings.add(NotificationSetting.CONTENT);
