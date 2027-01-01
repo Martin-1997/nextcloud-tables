@@ -28,6 +28,9 @@ public class TableContextPopupMenu extends PopupMenu {
     private void prepare() {
         final var menu = getMenu();
 
+        // Only possible for the owner, even if others are allowed to manage the table
+        menu.findItem(R.id.transfer_table).setVisible(!table.isShared() && table.getRemoteId() != null);
+
         if (table.isFavorite()) {
             menu.findItem(R.id.favorite_table).setTitle(R.string.remove_table_from_favorites);
             menu.findItem(R.id.archive_table).setVisible(false);
