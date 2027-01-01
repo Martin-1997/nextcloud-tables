@@ -305,4 +305,30 @@
     <string name="view_card_source">%1$s: %2$s</string>
     <string name="view_card_untitled">Untitled</string>
     <string name="edit_cell">Edit cell</string>
+
+    <string name="import_file">Import file</string>
+    <string name="import_table">Import as new table</string>
+    <string name="import_start">Import</string>
+    <string name="import_choose_file">Choose file</string>
+    <string name="import_hint">Choose a CSV or spreadsheet file. Its first row must contain the titles of the columns. Tap on a column to change where its values are stored.</string>
+    <string name="import_examples">Examples: %1$s</string>
+    <string name="import_no_examples">No values in the first rows</string>
+    <string name="import_mapping_ignore">Do not import</string>
+    <string name="import_mapping_existing">Column "%1$s"</string>
+    <string name="import_mapping_create">New column (%1$s)</string>
+    <string name="import_duplicate_columns">Multiple columns of the file are assigned to the same column of the table.</string>
+    <string name="import_all_ignored">Assign at least one column.</string>
+    <string name="import_no_columns">This file does not contain any columns.</string>
+    <string name="import_file_too_large">This file is too large for the import. It must not exceed %1$s.</string>
+    <string name="import_open_table">Files can not be imported into a view. Open the table instead.</string>
+    <string name="import_not_synchronized">This table has to be synchronized before you can import files.</string>
+    <string name="import_permission_required">You are not allowed to create rows in this table.</string>
+    <string name="import_not_supported">Importing files requires a newer version of the Tables app on your server.</string>
+    <string name="import_done">Import finished</string>
+    <string name="import_in_background">The server imports this file in the background. You will receive a notification when it is done.</string>
+    <string name="import_result_inserted">New rows: %1$d</string>
+    <string name="import_result_updated">Updated rows: %1$d</string>
+    <string name="import_result_columns">New columns: %1$d</string>
+    <string name="import_result_parsing_errors">Values that did not match their column and were left empty: %1$d</string>
+    <string name="import_result_errors">Other errors: %1$d</string>
 </resources>

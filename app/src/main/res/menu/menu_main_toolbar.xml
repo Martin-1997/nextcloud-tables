@@ -17,4 +17,9 @@
         android:orderInCategory="200"
         android:title="@string/export_csv"
         app:showAsAction="never" />
+    <item
+        android:id="@+id/import_file"
+        android:orderInCategory="210"
+        android:title="@string/import_file"
+        app:showAsAction="never" />
 </menu>

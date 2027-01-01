@@ -17,6 +17,7 @@ import it.niedermann.nextcloud.tables.database.entity.Account;
 import it.niedermann.nextcloud.tables.remote.RequestHelper;
 import it.niedermann.nextcloud.tables.remote.ocs.OcsAPI;
 import it.niedermann.nextcloud.tables.remote.ocs.OcsApiProvider;
+import it.niedermann.nextcloud.tables.remote.tablesImport.TablesImportAPI;
 import it.niedermann.nextcloud.tables.remote.tablesV1.TablesV1API;
 import it.niedermann.nextcloud.tables.remote.tablesV1.TablesV1ApiProvider;
 import it.niedermann.nextcloud.tables.remote.tablesV2.TablesV2API;
@@ -37,6 +38,7 @@ class LiveRequestHelper extends RequestHelper {
     final OcsAPI ocs;
     final TablesV1API v1;
     final TablesV2API v2;
+    final TablesImportAPI tablesImport;
 
     LiveRequestHelper(@NonNull Context context, @NonNull String url, @NonNull String user, @NonNull String password) {
         super(context);
@@ -50,6 +52,7 @@ class LiveRequestHelper extends RequestHelper {
         ocs = create(client, url + "/ocs/v2.php/", OcsApiProvider.createGsonBuilder(), OcsAPI.class);
         v1 = create(client, url + "/index.php/apps/tables/api/1/", TablesV1ApiProvider.createGsonBuilder(), TablesV1API.class);
         v2 = create(client, url + "/ocs/v2.php/apps/tables/api/2/", TablesV2ApiProvider.createGsonBuilder(), TablesV2API.class);
+        tablesImport = create(client, url + "/index.php/apps/tables/", new GsonBuilder(), TablesImportAPI.class);
     }
 
     private static <T> T create(@NonNull OkHttpClient client, @NonNull String baseUrl, @NonNull GsonBuilder gsonBuilder, @NonNull Class<T> clazz) {
@@ -77,6 +80,12 @@ class LiveRequestHelper extends RequestHelper {
     @Override
     public <T> CompletableFuture<Response<T>> executeTablesV2Request(@NonNull Account account, @NonNull Function<TablesV2API, Call<T>> callFactory) {
         return execute(() -> callFactory.apply(v2));
+    }
+
+    @NonNull
+    @Override
+    public <T> CompletableFuture<Response<T>> executeImportRequest(@NonNull Account account, @NonNull Function<TablesImportAPI, Call<T>> callFactory) {
+        return execute(() -> callFactory.apply(tablesImport));
     }
 
     private <T> CompletableFuture<Response<T>> execute(@NonNull java.util.function.Supplier<Call<T>> call) {

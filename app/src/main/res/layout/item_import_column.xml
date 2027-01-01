@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?attr/selectableItemBackground"
+    android:orientation="vertical"
+    android:paddingHorizontal="@dimen/spacer_2x"
+    android:paddingVertical="@dimen/spacer_1x">
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/title"
+        style="?attr/textAppearanceListItem"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        tools:text="Amount" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/examples"
+        style="?attr/textAppearanceListItemSecondary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="2"
+        tools:text="Examples: 1, 2, 3" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/mapping"
+        style="?attr/textAppearanceListItemSecondary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="?attr/colorPrimary"
+        tools:text="New column (Number)" />
+</LinearLayout>

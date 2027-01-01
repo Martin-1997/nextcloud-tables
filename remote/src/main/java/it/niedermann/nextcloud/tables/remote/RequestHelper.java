@@ -16,6 +16,8 @@ import java.util.function.Function;
 
 import it.niedermann.nextcloud.tables.database.entity.Account;
 import it.niedermann.nextcloud.tables.remote.ocs.OcsAPI;
+import it.niedermann.nextcloud.tables.remote.tablesImport.TablesImportAPI;
+import it.niedermann.nextcloud.tables.remote.tablesImport.TablesImportApiProvider;
 import it.niedermann.nextcloud.tables.remote.tablesV1.TablesV1API;
 import it.niedermann.nextcloud.tables.remote.tablesV2.TablesV2API;
 import it.niedermann.nextcloud.tables.shared.SharedExecutors;
@@ -85,6 +87,19 @@ public class RequestHelper {
                 // TODO Log Request-ID Header in case of a failed request
                 return callFactory.apply(api).execute();
 
+            } catch (Exception exception) {
+                throw wrapInCompletionExceptionIfNecessary(exception);
+            }
+        }, getNetworkExecutor(account));
+    }
+
+    /// Requests for importing files, see [TablesImportAPI]
+    @NonNull
+    public <TResponse> CompletableFuture<Response<TResponse>> executeImportRequest(@NonNull Account account,
+                                                                                   @NonNull Function<TablesImportAPI, Call<TResponse>> callFactory) {
+        return supplyAsync(() -> {
+            try (final var apiProvider = new TablesImportApiProvider(context, account)) {
+                return callFactory.apply(apiProvider.getApi()).execute();
             } catch (Exception exception) {
                 throw wrapInCompletionExceptionIfNecessary(exception);
             }

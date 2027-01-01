@@ -1,5 +1,6 @@
 package it.niedermann.nextcloud.tables.features.main;
 
+import it.niedermann.nextcloud.tables.features.importfile.ImportActivity;
 import it.niedermann.nextcloud.tables.features.share.ManageSharesActivity;
 import it.niedermann.nextcloud.tables.repository.share.ShareTarget;
 import it.niedermann.nextcloud.tables.database.entity.SavedView;
@@ -205,6 +206,12 @@ public class MainActivity extends AppCompatActivity {
                     startActivity(EditTableActivity.createIntent(MainActivity.this, tables.getAccount()));
                     return true;
                 });
+        menu.findItem(R.id.import_table)
+                .setActionView(new View(this))
+                .setOnMenuItemClickListener(item -> {
+                    startActivity(ImportActivity.createIntent(this, tables.getAccount(), null));
+                    return true;
+                });
         menu.findItem(R.id.preferences)
                 .setActionView(new View(this))
                 .setOnMenuItemClickListener(item -> {
@@ -407,6 +414,11 @@ public class MainActivity extends AppCompatActivity {
         } else if (id == R.id.export_csv) {
             if (binding.fragment.getFragment() instanceof ViewTableFragment viewTableFragment) {
                 viewTableFragment.exportCsv();
+            }
+            return true;
+        } else if (id == R.id.import_file) {
+            if (binding.fragment.getFragment() instanceof ViewTableFragment viewTableFragment) {
+                viewTableFragment.importFile();
             }
             return true;
         }

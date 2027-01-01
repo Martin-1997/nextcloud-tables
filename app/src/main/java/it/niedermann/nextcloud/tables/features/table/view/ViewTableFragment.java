@@ -1,5 +1,6 @@
 package it.niedermann.nextcloud.tables.features.table.view;
 
+import it.niedermann.nextcloud.tables.features.importfile.ImportActivity;
 import it.niedermann.nextcloud.tables.features.row.EditCellBottomSheet;
 import it.niedermann.nextcloud.tables.database.model.FullColumn;
 import androidx.recyclerview.widget.StaggeredGridLayoutManager;
@@ -207,6 +208,22 @@ public class ViewTableFragment extends Fragment {
                 .setNegativeButton(R.string.export_share, (dialog, which) -> shareCsv(fullTable))
                 .setNeutralButton(android.R.string.cancel, null)
                 .show();
+    }
+
+    /// Opens the import for the current table
+    public void importFile() {
+        final var fullTable = Optional.ofNullable(currentState).map(ViewTableViewModel.UiState::currentFullTable).orElse(null);
+        if (binding == null || fullTable == null) {
+            Toast.makeText(requireContext(), R.string.export_no_table, Toast.LENGTH_SHORT).show();
+        } else if (fullTable.getView() != null) {
+            Toast.makeText(requireContext(), R.string.import_open_table, Toast.LENGTH_LONG).show();
+        } else if (fullTable.getTable().getRemoteId() == null) {
+            Toast.makeText(requireContext(), R.string.import_not_synchronized, Toast.LENGTH_LONG).show();
+        } else if (!fullTable.getTable().hasCreatePermission()) {
+            Toast.makeText(requireContext(), R.string.import_permission_required, Toast.LENGTH_LONG).show();
+        } else {
+            startActivity(ImportActivity.createIntent(requireContext(), currentState.account(), fullTable.getTable()));
+        }
     }
 
     /// @param uri `null` if the user did not choose a file
