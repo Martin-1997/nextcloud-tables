@@ -137,6 +137,12 @@ public interface TablesV2API {
                                               @Query("archived") int archived,
                                               @Query("description") @NonNull String description);
 
+    /// @param columnSettings JSON array of [it.niedermann.nextcloud.tables.remote.tablesV2.model.ColumnOrderV2Dto]
+    /// @since 2.1.0
+    @PUT("tables/{tableId}?format=json")
+    Call<OcsResponse<TableV2Dto>> updateColumnOrder(@Path("tableId") long tableId,
+                                                    @Query("columnSettings") @NonNull String columnSettings);
+
     /**
      * @since 0.8.0
      */

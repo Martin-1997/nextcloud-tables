@@ -7,6 +7,7 @@ import com.google.gson.annotations.SerializedName;
 
 import java.io.Serializable;
 import java.time.Instant;
+import java.util.List;
 import java.util.Locale;
 
 import it.niedermann.nextcloud.tables.remote.shared.model.RemoteDto;
@@ -26,7 +27,11 @@ public record TableV2Dto(
         @Nullable Boolean archived,
         @Nullable Boolean favorite,
         @Nullable Boolean isShared,
-        @Nullable OnSharePermissionV2Dto onSharePermissions
+        @Nullable OnSharePermissionV2Dto onSharePermissions,
+        /// @since 2.1.0
+        @Nullable List<ColumnOrderV2Dto> columnOrder,
+        /// @since 2.1.0
+        @Nullable List<SortRuleV2Dto> sort
 ) implements Serializable, RemoteDto {
 
     @NonNull

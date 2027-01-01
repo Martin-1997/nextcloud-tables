@@ -9,15 +9,21 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.ViewModelProvider;
+
+import java.util.Optional;
 
 import it.niedermann.nextcloud.tables.R;
 import it.niedermann.nextcloud.tables.database.entity.Account;
 import it.niedermann.nextcloud.tables.database.entity.Table;
+import it.niedermann.nextcloud.tables.database.model.TablesVersion;
 import it.niedermann.nextcloud.tables.databinding.ActivityManageColumnsBinding;
 import it.niedermann.nextcloud.tables.features.column.edit.EditColumnActivity;
+import it.niedermann.nextcloud.tables.features.exception.ExceptionDialogFragment;
 import it.niedermann.nextcloud.tables.features.exception.ExceptionHandler;
 import it.niedermann.nextcloud.tables.shared.FeatureToggle;
 
@@ -85,17 +91,16 @@ public class ManageColumnsActivity extends AppCompatActivity {
 
         final var adapter = new ManageColumnsAdapter(fullColumn -> startActivity(EditColumnActivity.createIntent(this, account, table, fullColumn)));
 
-        // TODO Waiting for https://github.com/nextcloud/tables/issues/607
-//        final var touchHelper = new ManageColumnsTouchHelper(
-//                adapter,
-//                reorderedIds -> manageColumnsViewModel.reorderColumns(account, table.getId(), reorderedIds).whenCompleteAsync((result, exception) -> {
-//                    if (exception != null && getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.CREATED)) {
-//                        ExceptionDialogFragment.newInstance(exception, account).show(getSupportFragmentManager(), ExceptionDialogFragment.class.getSimpleName());
-//                    }
-//                }, ContextCompat.getMainExecutor(this))
-//        );
-
-//        touchHelper.attachToRecyclerView(binding.recyclerView);
+        if (Optional.ofNullable(account.getTablesVersion()).map(TablesVersion::supportsColumnOrder).orElse(false)) {
+            new ManageColumnsTouchHelper(
+                    adapter,
+                    reorderedIds -> manageColumnsViewModel.reorderColumns(account, table.getId(), reorderedIds).whenCompleteAsync((result, exception) -> {
+                        if (exception != null && getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.CREATED)) {
+                            ExceptionDialogFragment.newInstance(exception, account).show(getSupportFragmentManager(), ExceptionDialogFragment.class.getSimpleName());
+                        }
+                    }, ContextCompat.getMainExecutor(this))
+            ).attachToRecyclerView(binding.recyclerView);
+        }
 
         binding.recyclerView.setAdapter(adapter);
         manageColumnsViewModel.getNotDeletedFullColumns$(table).observe(this, adapter::setItems);

@@ -47,23 +47,23 @@ import it.niedermann.nextcloud.tables.database.model.FullTable;
 import it.niedermann.nextcloud.tables.database.model.LinkValueWithProviderId;
 import it.niedermann.nextcloud.tables.remote.tablesV2.model.EPermissionV2Dto;
 import it.niedermann.nextcloud.tables.repository.exception.InsufficientPermissionException;
+import it.niedermann.nextcloud.tables.repository.query.ColumnOrder;
+import it.niedermann.nextcloud.tables.repository.query.RowSorter;
 import it.niedermann.nextcloud.tables.repository.sync.SyncScheduler;
 import it.niedermann.nextcloud.tables.repository.sync.changes.DefaultUserGroups;
 import it.niedermann.nextcloud.tables.repository.sync.changes.RowStore;
 import it.niedermann.nextcloud.tables.repository.sync.report.SyncStatusReporter;
-import it.niedermann.nextcloud.tables.repository.util.ColumnReorderUtil;
 
 @WorkerThread
 public class TablesRepository extends AbstractRepository {
 
     private final Logger logger = Logger.getLogger(TablesRepository.class.getSimpleName());
-    private final ColumnReorderUtil columnReorderUtil;
+    private final RowSorter rowSorter = new RowSorter();
     private final RowStore rowStore;
 
     @MainThread
     public TablesRepository(@NonNull Context context) {
         super(context);
-        this.columnReorderUtil = new ColumnReorderUtil();
         this.rowStore = new RowStore(db);
     }
 
@@ -99,6 +99,10 @@ public class TablesRepository extends AbstractRepository {
     @MainThread
     public LiveData<List<FullColumn>> getNotDeletedFullColumns$(@NonNull Table table) {
         return new ReactiveLiveData<>(db.getColumnDao().getNotDeletedFullColumns$(table.getId()))
+                .combineWith(() -> db.getTableDao().getNotDeletedTable$(table.getId()))
+                .map(args -> ColumnOrder.apply(
+                        Optional.ofNullable(args.first).orElseGet(Collections::emptyList),
+                        Optional.ofNullable(args.second).map(Table::getColumnOrder).orElse(null)))
                 .distinctUntilChanged();
     }
 
@@ -119,8 +123,13 @@ public class TablesRepository extends AbstractRepository {
                     logger.info("--------------------------------------------------------------");
                     // We must sort our data here because Rooms @Relation does not allow ordering within FullTable
                     // However, we only have to sort the columns and the rows, not the data itself because accessing the data happens via an index based access to the dataGrid
-                    Collections.sort(fullTable.getColumns());
-                    Collections.sort(fullTable.getRows());
+                    fullTable.setColumns(ColumnOrder.apply(fullTable.getColumns().stream()
+                            .filter(column -> column.getColumn().getStatus() != DBStatus.LOCAL_DELETED)
+                            .toList(), fullTable.getTable().getColumnOrder()));
+                    fullTable.setRows(rowSorter.sort(fullTable.getRows().stream()
+                            .filter(row -> row.getRow().getStatus() != DBStatus.LOCAL_DELETED)
+                            .sorted()
+                            .toList(), fullTable.getColumns(), fullTable.getTable().getSort()));
                 });
     }
 
@@ -340,20 +349,19 @@ public class TablesRepository extends AbstractRepository {
     public CompletableFuture<Void> reorderColumn(@NonNull Account account,
                                                  long tableId,
                                                  @NonNull List<Long> newColumnOrder) {
-        return supplyAsync(() -> db.getColumnDao().getNotDeletedOrderWeights(tableId), db.getUserInteractionReadExecutor())
-                .thenApplyAsync(originalOrderWeights -> {
+        return runAsync(() -> db.runInTransaction(() -> {
+            final var table = db.getTableDao().getTable(tableId);
 
-                    final var newOrderWeights = columnReorderUtil.reorderColumns(originalOrderWeights, newColumnOrder);
-                    final var newOrderWeightsDiff = columnReorderUtil.filterChanged(originalOrderWeights, newOrderWeights);
+            if (!table.hasManagePermission()) {
+                throw new CompletionException(new InsufficientPermissionException(EPermissionV2Dto.MANAGE));
+            }
 
-                    for (final var entry : newOrderWeightsDiff.entrySet()) {
-                        db.getColumnDao().updateOrderWeight(entry.getKey(), entry.getValue());
-                    }
-
-                    return account;
-
-                }, db.getUserInteractionWriteExecutor())
-                .thenAcceptAsync(this::schedulePush, workExecutor);
+            table.setColumnOrder(ColumnOrder.toRemoteIds(db.getColumnDao().getNotDeletedColumns(tableId), newColumnOrder));
+            table.setColumnOrderChanged(true);
+            table.setStatus(DBStatus.LOCAL_EDITED);
+            db.getTableDao().update(table);
+        }), db.getUserInteractionWriteExecutor())
+                .thenRunAsync(() -> this.schedulePush(account), workExecutor);
     }
 
     @AnyThread
@@ -551,7 +559,9 @@ public class TablesRepository extends AbstractRepository {
     @AnyThread
     @NonNull
     public CompletableFuture<List<FullColumn>> getNotDeletedColumns(@NonNull Table table) {
-        return supplyAsync(() -> db.getColumnDao().getNotDeletedColumns(table.getId()), db.getUserInteractionReadExecutor());
+        return supplyAsync(() -> ColumnOrder.apply(
+                db.getColumnDao().getNotDeletedColumns(table.getId()),
+                Optional.ofNullable(db.getTableDao().getTable(table.getId())).map(Table::getColumnOrder).orElse(null)), db.getUserInteractionReadExecutor());
     }
 
     @AnyThread

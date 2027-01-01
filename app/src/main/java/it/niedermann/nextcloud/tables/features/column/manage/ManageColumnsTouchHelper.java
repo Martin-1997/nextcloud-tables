@@ -13,6 +13,8 @@ public class ManageColumnsTouchHelper extends ItemTouchHelper {
                                     @NonNull Consumer<List<Long>> onDrop
     ) {
         super(new ItemTouchHelper.SimpleCallback(ItemTouchHelper.UP | ItemTouchHelper.DOWN, 0) {
+            private boolean moved = false;
+
             @Override
             public boolean onMove(@NonNull RecyclerView recyclerView,
                                   @NonNull RecyclerView.ViewHolder viewHolder,
@@ -21,14 +23,19 @@ public class ManageColumnsTouchHelper extends ItemTouchHelper {
                 final int fromPosition = viewHolder.getBindingAdapterPosition();
                 final int toPosition = target.getBindingAdapterPosition();
 
-                return adapter.swapVolatile(fromPosition, toPosition);
+                final boolean success = adapter.moveVolatile(fromPosition, toPosition);
+                moved |= success;
+                return success;
             }
 
             @Override
             public void clearView(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder) {
                 super.clearView(recyclerView, viewHolder);
 
-                onDrop.accept(adapter.getColumnIdsOrderedByViewPosition());
+                if (moved) {
+                    moved = false;
+                    onDrop.accept(adapter.getColumnIdsOrderedByViewPosition());
+                }
             }
 
             @Override

@@ -9,7 +9,11 @@ import org.junit.Before;
 import org.junit.Test;
 
 import java.time.Instant;
+import java.util.List;
 
+import it.niedermann.nextcloud.tables.database.model.SortRule;
+import it.niedermann.nextcloud.tables.remote.tablesV2.model.ColumnOrderV2Dto;
+import it.niedermann.nextcloud.tables.remote.tablesV2.model.SortRuleV2Dto;
 import it.niedermann.nextcloud.tables.database.entity.OnSharePermission;
 import it.niedermann.nextcloud.tables.database.entity.Table;
 import it.niedermann.nextcloud.tables.remote.tablesV2.model.OnSharePermissionV2Dto;
@@ -92,7 +96,9 @@ public class TableV2MapperTest {
                 true,
                 true,
                 true,
-                onSharePermissionV2Dto
+                onSharePermissionV2Dto,
+                List.of(new ColumnOrderV2Dto(7L, 1), new ColumnOrderV2Dto(8L, 0)),
+                List.of(new SortRuleV2Dto(7L, "DESC"), new SortRuleV2Dto(SortRule.META_ID, "ASC"))
         );
 
         final var entity = mapper.toEntity(dto);
@@ -115,6 +121,10 @@ public class TableV2MapperTest {
         assertTrue(entity.getOnSharePermission().isUpdate());
         assertTrue(entity.getOnSharePermission().isDelete());
         assertTrue(entity.getOnSharePermission().isManage());
+        assertEquals(List.of(8L, 7L), entity.getColumnOrder());
+        assertEquals(List.of(new SortRule(7L, true), new SortRule(-1L, false)), entity.getSort());
+        assertEquals(List.of(new ColumnOrderV2Dto(8L, 0), new ColumnOrderV2Dto(7L, 1)), mapper.toDto(entity).columnOrder());
+        assertEquals(dto.sort(), mapper.toDto(entity).sort());
     }
 
     @Test
@@ -134,6 +144,8 @@ public class TableV2MapperTest {
                 true,
                 true,
                 true,
+                null,
+                null,
                 null
         );
 

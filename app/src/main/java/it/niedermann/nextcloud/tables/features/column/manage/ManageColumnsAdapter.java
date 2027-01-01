@@ -8,7 +8,6 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -54,13 +53,13 @@ public class ManageColumnsAdapter extends RecyclerView.Adapter<ManageColumnsView
     }
 
     /**
-     * Swaps the items only in-memory without persisting the new positions.
+     * Moves the item only in-memory without persisting the new positions.
      *
-     * @return whether or not the items could be swapped successfully.
+     * @return whether or not the items could be moved successfully.
      */
-    public boolean swapVolatile(int fromPosition, int toPosition) {
+    public boolean moveVolatile(int fromPosition, int toPosition) {
         try {
-            Collections.swap(fullColumns, fromPosition, toPosition);
+            fullColumns.add(toPosition, fullColumns.remove(fromPosition));
         } catch (IndexOutOfBoundsException e) {
             return false;
         }
