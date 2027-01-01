@@ -20,6 +20,7 @@ public class ServerErrorHandlerTest {
     public void findsExplanationOfTheServer() {
         assertEquals(Optional.of("Password is too short"), getMessage(OCS));
         assertEquals("Format of the Nextcloud Files app", Optional.of("Password is too short"), getMessage("java.lang.IllegalStateException: " + OCS + "\n"));
+        assertEquals("Applications", Optional.of("User bob cannot manage context 6"), getMessage("{\"ocs\":{\"meta\":{\"statuscode\":403,\"message\":\"User bob cannot manage context 6\"},\"data\":[]}}"));
         assertEquals(Optional.of("No file uploaded"), getMessage("java.lang.IllegalStateException: {\"message\":\"No file uploaded\"}\n"));
     }
 
