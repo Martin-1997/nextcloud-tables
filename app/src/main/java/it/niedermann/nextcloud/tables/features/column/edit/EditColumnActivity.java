@@ -73,7 +73,8 @@ public class EditColumnActivity extends AppCompatActivity {
         this.columnEditViewFactory = new ColumnEditViewFactory(this, getSupportFragmentManager(),
                 accountId -> editColumnViewModel.getSearchProvider(accountId),
                 account,
-                (account, column, term) -> editColumnViewModel.getAutocompleteProposals(account, column, term));
+                (account, column, term) -> editColumnViewModel.getAutocompleteProposals(account, column, term),
+                () -> editColumnViewModel.getRelationTargets(account));
 
         final var restoredColumn = savedInstanceState == null ? null : (FullColumn) savedInstanceState.getSerializable(KEY_COLUMN);
 
@@ -105,6 +106,7 @@ public class EditColumnActivity extends AppCompatActivity {
         if (fullColumn == null) {
             binding.toolbar.setTitle(R.string.add_column);
             binding.typeSelection.setVisibility(View.VISIBLE);
+            binding.typeSelection.setTablesVersion(account.getTablesVersion());
             binding.typeSelection.setOnChangeListener(dataType -> {
 
                 try {
@@ -194,6 +196,11 @@ public class EditColumnActivity extends AppCompatActivity {
                 fullColumn = columnEditView.getFullColumn();
             }
 
+            if (!columnEditView.isValid()) {
+                Snackbar.make(binding.getRoot(), R.string.column_settings_incomplete, Snackbar.LENGTH_SHORT).show();
+                return false;
+            }
+
             // TODO validate title not null
             final var column = fullColumn.getColumn();
             column.setTitle(requireNonNullElse(binding.title.getText(), "").toString());
@@ -230,6 +237,6 @@ public class EditColumnActivity extends AppCompatActivity {
                                       @NonNull Table table,
                                       @NonNull FullColumn fullColumn) {
         return createIntent(context, account, table)
-                .putExtra(KEY_COLUMN, fullColumn);
+                .putExtra(KEY_COLUMN, fullColumn.withoutRelationOptions());
     }
 }

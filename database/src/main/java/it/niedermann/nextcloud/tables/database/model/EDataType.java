@@ -46,6 +46,9 @@ public enum EDataType implements Comparable<EDataType> {
 
     /// @since 0.8.0
     USERGROUP(5_000, EDataTypeGroup.USERGROUP, true),
+
+    /// @since 2.2.1
+    RELATION(6_000, EDataTypeGroup.RELATION, true),
     ;
 
     private static final Collection<EDataType> DATA_TYPES_USING_SELECTION_OPTIONS = Set.of(SELECTION, SELECTION_MULTI);
@@ -172,6 +175,7 @@ public enum EDataType implements Comparable<EDataType> {
         DATETIME("datetime", R.string.type_datetime, true),
         NUMBER("number", R.string.type_number, true),
         USERGROUP("usergroup", R.string.type_usergroup, true),
+        RELATION("relation", R.string.type_relation, true),
         ;
 
         public final String value;

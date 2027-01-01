@@ -18,6 +18,7 @@ import java.util.Collection;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
+import it.niedermann.nextcloud.tables.database.model.TablesVersion;
 import it.niedermann.nextcloud.tables.R;
 import it.niedermann.nextcloud.tables.database.model.EDataType;
 import it.niedermann.nextcloud.tables.databinding.ItemOptionBinding;
@@ -37,8 +38,14 @@ public class EDataTypePicker extends TwoLevelSelect<EDataType.EDataTypeGroup, ED
                 new TypeAdapter(context, R.layout.item_option),
                 new SubTypeAdapter(context, R.layout.item_option));
 
+        setTablesVersion(null);
+    }
+
+    /// Offers only types which are supported by the given version
+    public void setTablesVersion(@Nullable TablesVersion version) {
         final var firstLevelContent = Arrays.stream(EDataType.EDataTypeGroup.values())
                 .filter(EDataType.EDataTypeGroup::supportsEditing)
+                .filter(group -> group != EDataType.EDataTypeGroup.RELATION || (version != null && version.supportsRelations()))
                 .sorted()
                 .toList();
 

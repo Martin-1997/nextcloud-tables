@@ -64,6 +64,7 @@ public interface DataDao extends GenericDao<Data> {
             AND stringValue IS NULL
             AND timeValue IS NULL
             AND linkValueRef IS NULL
+            AND relationRowRemoteId IS NULL
             AND id NOT IN (
                 SELECT xRef.dataId
                 FROM DataSelectionOptionCrossRef xRef

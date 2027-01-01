@@ -41,7 +41,8 @@ public class DataTypeDefaultServiceRegistry extends DataTypeServiceRegistry<Defa
             case NUMBER_STARS ->
                     cache.computeIfAbsent(dataType, t -> new NumberStarsDefaultSupplier());
             case USERGROUP -> cache.computeIfAbsent(dataType, t -> new UserGroupDefaultSupplier());
-            case UNKNOWN -> cache.computeIfAbsent(dataType, t -> new NoOpDefaultSupplier());
+            // The server does not support default values for relations
+            case RELATION, UNKNOWN -> cache.computeIfAbsent(dataType, t -> new NoOpDefaultSupplier());
         };
     }
 }

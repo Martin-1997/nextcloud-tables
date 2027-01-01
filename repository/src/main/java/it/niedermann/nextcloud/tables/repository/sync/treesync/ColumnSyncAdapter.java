@@ -20,6 +20,12 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 import java.util.logging.Logger;
 
+import java.util.Set;
+import java.util.logging.Level;
+import it.niedermann.nextcloud.tables.repository.sync.mapper.shared.RelationSettingsMapper;
+import it.niedermann.nextcloud.tables.repository.sync.mapper.shared.RelationOptionsMapper;
+import it.niedermann.nextcloud.tables.remote.tablesV1.model.CreateRelationColumnRequestV1Dto;
+import it.niedermann.nextcloud.tables.database.model.EDataType;
 import it.niedermann.nextcloud.tables.database.DBStatus;
 import it.niedermann.nextcloud.tables.database.entity.Account;
 import it.niedermann.nextcloud.tables.database.entity.Column;
@@ -77,8 +83,19 @@ class ColumnSyncAdapter extends AbstractSyncAdapter<Table> {
                 .thenApplyAsync(Collection::stream, workExecutor)
                 .thenApplyAsync(columnsToCreate -> columnsToCreate
                         .map(fullColumn -> completedFuture(null)
-                                .thenComposeAsync(v -> this.createRemote(account, table, fullColumn), workExecutor)
-                                .thenComposeAsync(response -> this.markLocallyAsCreated(fullColumn, response), workExecutor)
+                                .thenComposeAsync(v -> fullColumn.getColumn().getDataType() == EDataType.RELATION
+                                        ? this.createRemoteRelation(account, table, fullColumn)
+                                        .thenComposeAsync(response -> this.markLocallyAsCreated(fullColumn, response, Optional
+                                                .ofNullable(response.body())
+                                                .map(UpdateColumnResponseV1Dto::remoteId)
+                                                .orElse(null)), workExecutor)
+                                        : this.createRemote(account, table, fullColumn)
+                                        .thenComposeAsync(response -> this.markLocallyAsCreated(fullColumn, response, Optional
+                                                .ofNullable(response.body())
+                                                .map(OcsResponse::ocs)
+                                                .map(ocs -> ocs.data())
+                                                .map(CreateColumnResponseV2Dto::remoteId)
+                                                .orElse(null)), workExecutor), workExecutor)
                         ), workExecutor)
                 .thenApplyAsync(completableFutures -> completableFutures.toArray(CompletableFuture[]::new), workExecutor)
                 .thenComposeAsync(CompletableFuture::allOf, workExecutor);
@@ -92,6 +109,20 @@ class ColumnSyncAdapter extends AbstractSyncAdapter<Table> {
                                 api,
                                 requireNonNull(table.getRemoteId()),
                                 columnRequestMapper.toDto(fullColumn))), workExecutor);
+    }
+
+    @NonNull
+    private CompletableFuture<Response<UpdateColumnResponseV1Dto>> createRemoteRelation(@NonNull Account account, @NonNull Table table, @NonNull FullColumn fullColumn) {
+        final var column = fullColumn.getColumn();
+        return checkRemoteIdNull(column.getRemoteId())
+                .thenComposeAsync(v -> requestHelper.executeTablesV1Request(account, api -> api.createRelationColumn(new CreateRelationColumnRequestV1Dto(
+                        requireNonNull(table.getRemoteId()),
+                        column.getTitle(),
+                        column.getDataType().getType(),
+                        column.getDataType().getSubType().orElse(""),
+                        column.isMandatory(),
+                        column.getDescription(),
+                        RelationSettingsMapper.toCustomSettings(column.getRelationAttributes())))), workExecutor);
     }
 
     @NonNull
@@ -143,19 +174,15 @@ class ColumnSyncAdapter extends AbstractSyncAdapter<Table> {
     }
 
     @NonNull
-    private CompletableFuture<Void> markLocallyAsCreated(@NonNull FullColumn entity, @NonNull Response<OcsResponse<CreateColumnResponseV2Dto>> response) {
+    private CompletableFuture<Void> markLocallyAsCreated(@NonNull FullColumn entity, @NonNull Response<?> response, @Nullable Long remoteId) {
         logger.info(() -> "-→ HTTP " + response.code());
         if (response.isSuccessful()) {
 
-            final var body = response.body();
-
-            if (body == null || body.ocs() == null || body.ocs().data() == null) {
+            if (remoteId == null) {
                 throwError(new NullPointerException("Pushing changes for column " + entity + " was successful, but response body was empty"));
             }
 
-            assert body != null;
-
-            entity.getColumn().setRemoteId(body.ocs().data().remoteId());
+            entity.getColumn().setRemoteId(remoteId);
             entity.getColumn().setStatus(DBStatus.VOID);
 
             return runAsync(() -> {
@@ -306,12 +333,35 @@ class ColumnSyncAdapter extends AbstractSyncAdapter<Table> {
                                             .handleAsync(provideDebugContext(table, fullColumn, selectionOptions), workExecutor);
                                 }).toArray(CompletableFuture[]::new)), workExecutor)
                                 .thenRunAsync(() -> logger.info(() -> "--- ← Delete all columns except remoteId " + columnRemoteIds), workExecutor)
-                                .thenRunAsync(() -> db.getColumnDao().deleteExcept(table.getId(), columnRemoteIds));
+                                .thenRunAsync(() -> db.getColumnDao().deleteExcept(table.getId(), columnRemoteIds), db.getSyncWriteExecutor())
+                                .thenComposeAsync(v -> columnDtos.stream().anyMatch(dto -> EDataType.RELATION.getType().equals(dto.type()))
+                                        ? pullRelations(account, table, columnRemoteIds)
+                                        : completedFuture(null), workExecutor);
                     }
                     default -> {
                         serverErrorHandler.responseToException(response, "At table remote ID: " + table.getRemoteId(), true).ifPresent(this::throwError);
                         yield completedFuture(null);
                     }
+                });
+    }
+
+    /// Labels of linked rows are only additional information, so the previous ones are kept if they can not be fetched.
+    @NonNull
+    private CompletableFuture<Void> pullRelations(@NonNull Account account, @NonNull Table table, @NonNull Set<Long> columnRemoteIds) {
+        return requestHelper.executeTablesV1Request(account, api -> api.getRelations(requireNonNull(table.getRemoteId())))
+                .thenAcceptAsync(response -> {
+                    if (!response.isSuccessful()) {
+                        logger.warning(() -> "--- ← Could not fetch relations: HTTP " + response.code());
+                        return;
+                    }
+
+                    final var columnIds = db.getColumnDao().getColumnRemoteAndLocalIds(table.getId(), columnRemoteIds);
+                    db.runInTransaction(() -> columnIds.forEach((columnRemoteId, columnId) -> db.getRelationOptionDao()
+                            .replace(columnId, RelationOptionsMapper.toOptions(response.body(), columnId, columnRemoteId))));
+                }, db.getSyncWriteExecutor())
+                .exceptionally(exception -> {
+                    logger.log(Level.WARNING, "--- ← Could not fetch relations", exception);
+                    return null;
                 });
     }
 }

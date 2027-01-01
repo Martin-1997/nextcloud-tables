@@ -19,10 +19,12 @@ import java.util.Optional;
 
 import it.niedermann.nextcloud.tables.database.entity.Column;
 import it.niedermann.nextcloud.tables.database.entity.LinkValue;
+import it.niedermann.nextcloud.tables.database.entity.RelationOption;
 import it.niedermann.nextcloud.tables.database.entity.SelectionOption;
 import it.niedermann.nextcloud.tables.database.entity.UserGroup;
 import it.niedermann.nextcloud.tables.database.model.EDataType;
 import it.niedermann.nextcloud.tables.database.model.EUserGroupType;
+import it.niedermann.nextcloud.tables.database.model.FullColumn;
 import it.niedermann.nextcloud.tables.database.model.FullData;
 import it.niedermann.nextcloud.tables.database.model.LinkValueWithProviderId;
 
@@ -81,9 +83,22 @@ public class CellValueFormatterTest {
         assertEquals(Optional.of("Nextcloud (https://nextcloud.com)"), formatter.format(column(EDataType.TEXT_LINK), link));
     }
 
-    private Column column(@NonNull EDataType dataType) {
+    @Test
+    public void relations() {
+        final var column = column(EDataType.RELATION);
+        column.setRelationOptions(List.of(new RelationOption(1, 7, "Ada"), new RelationOption(1, 8, null)));
+        final var fullData = new FullData(EDataType.RELATION);
+
+        fullData.getData().getValue().setRelationRowRemoteId(7L);
+        assertEquals(Optional.of("Ada"), formatter.format(column, fullData));
+
+        fullData.getData().getValue().setRelationRowRemoteId(8L);
+        assertEquals(Optional.of("Unknown row (8)"), formatter.format(column, fullData));
+    }
+
+    private FullColumn column(@NonNull EDataType dataType) {
         final var column = new Column();
         column.setDataType(dataType);
-        return column;
+        return new FullColumn(column);
     }
 }

@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
+import it.niedermann.nextcloud.tables.repository.sync.mapper.shared.RelationSettingsMapper;
 import it.niedermann.nextcloud.tables.database.entity.Column;
 import it.niedermann.nextcloud.tables.database.entity.SelectionOption;
 import it.niedermann.nextcloud.tables.database.entity.UserGroup;
@@ -100,7 +101,11 @@ public class ColumnV2Mapper implements RemoteMapper<ColumnV2Dto, FullColumn> {
                 entity.getColumn().getUserGroupAttributes().usergroupSelectUsers(),
                 entity.getColumn().getUserGroupAttributes().usergroupSelectGroups(),
                 entity.getColumn().getUserGroupAttributes().usergroupSelectTeams(),
-                entity.getColumn().getUserGroupAttributes().showUserStatus()
+                entity.getColumn().getUserGroupAttributes().showUserStatus(),
+
+                entity.getColumn().getDataType() == EDataType.RELATION
+                        ? RelationSettingsMapper.toCustomSettings(entity.getColumn().getRelationAttributes())
+                        : null
         );
     }
 
@@ -149,6 +154,10 @@ public class ColumnV2Mapper implements RemoteMapper<ColumnV2Dto, FullColumn> {
                 Boolean.TRUE.equals(dto.usergroupSelectTeams()),
                 Boolean.TRUE.equals(dto.showUserStatus())
         ));
+
+        if (column.getDataType() == EDataType.RELATION) {
+            column.setRelationAttributes(RelationSettingsMapper.toAttributes(dto.customSettings()));
+        }
 
         final var defaultValue = new Value();
         switch (column.getDataType()) {

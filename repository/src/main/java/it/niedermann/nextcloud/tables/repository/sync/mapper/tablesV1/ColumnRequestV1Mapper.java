@@ -13,6 +13,8 @@ import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
+import it.niedermann.nextcloud.tables.database.model.EDataType;
+import it.niedermann.nextcloud.tables.repository.sync.mapper.shared.RelationSettingsMapper;
 import it.niedermann.nextcloud.tables.database.entity.Column;
 import it.niedermann.nextcloud.tables.database.entity.SelectionOption;
 import it.niedermann.nextcloud.tables.database.model.FullColumn;
@@ -126,7 +128,7 @@ public class ColumnRequestV1Mapper implements Function<FullColumn, ColumnRequest
                 userGroupAttributes.usergroupSelectTeams(),
                 userGroupAttributes.showUserStatus(),
                 null,
-                null
+                dataType == EDataType.RELATION ? RelationSettingsMapper.toCustomSettings(column.getRelationAttributes()) : null
         );
     }
 }

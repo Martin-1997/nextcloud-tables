@@ -6,6 +6,7 @@
     <string name="type_selection">Selection</string>
     <string name="type_datetime">Date and time</string>
     <string name="type_usergroup">Users and groups</string>
+    <string name="type_relation">Relation</string>
 
     <string name="subtype_text_long">Long</string>
     <string name="subtype_text_line">Line</string>

@@ -31,7 +31,8 @@ public class DataTypeCreatorServiceRegistry extends DataTypeServiceRegistry<Colu
             case NUMBER, NUMBER_PROGRESS, NUMBER_STARS ->
                     cache.computeIfAbsent(dataType, t -> new NumberCreator());
             case USERGROUP -> cache.computeIfAbsent(dataType, t -> new UserGroupCreator());
-            case UNKNOWN -> cache.computeIfAbsent(dataType, t -> new NoOpCreator());
+            // Relations are created with the V1 API
+            case RELATION, UNKNOWN -> cache.computeIfAbsent(dataType, t -> new NoOpCreator());
         };
     }
 }

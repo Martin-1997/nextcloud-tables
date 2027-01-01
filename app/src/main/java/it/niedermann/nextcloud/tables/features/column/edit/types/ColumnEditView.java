@@ -81,6 +81,11 @@ public abstract class ColumnEditView<T extends ViewBinding> extends LifecycleAwa
         }
     }
 
+    /// @return whether all settings which are needed to save the column are available
+    public boolean isValid() {
+        return true;
+    }
+
     @NonNull
     public FullColumn getFullColumn() {
         return this.fullColumn;

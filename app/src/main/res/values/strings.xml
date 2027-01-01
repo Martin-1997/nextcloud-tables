@@ -213,4 +213,9 @@
     <string name="conflict_empty_value">(empty)</string>
     <string name="conflict_all_resolved">All changes resolved</string>
     <string name="remove_item">Remove %1$s</string>
+    <string name="relation_target">Linked table</string>
+    <string name="relation_label">Column shown as label</string>
+    <string name="relation_target_not_available">The linked table or view is not available on this device.</string>
+    <string name="relation_unknown_row">Unknown row (%1$d)</string>
+    <string name="column_settings_incomplete">Please fill in all settings of the column.</string>
 </resources>

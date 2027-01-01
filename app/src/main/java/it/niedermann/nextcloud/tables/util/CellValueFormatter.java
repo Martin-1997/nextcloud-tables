@@ -14,6 +14,7 @@ import java.time.format.FormatStyle;
 import java.util.Locale;
 import java.util.Optional;
 
+import it.niedermann.nextcloud.tables.database.model.FullColumn;
 import it.niedermann.nextcloud.tables.R;
 import it.niedermann.nextcloud.tables.database.entity.Column;
 import it.niedermann.nextcloud.tables.database.entity.SelectionOption;
@@ -31,11 +32,12 @@ public class CellValueFormatter {
 
     /// @return [Optional#empty()] if the cell has no value
     @NonNull
-    public Optional<String> format(@NonNull Column column, @Nullable FullData fullData) {
+    public Optional<String> format(@NonNull FullColumn fullColumn, @Nullable FullData fullData) {
         if (fullData == null) {
             return Optional.empty();
         }
 
+        final var column = fullColumn.getColumn();
         final var value = fullData.getData().getValue();
 
         return Optional.ofNullable(switch (column.getDataType()) {
@@ -76,7 +78,17 @@ public class CellValueFormatter {
             case USERGROUP -> fullData.getUserGroups().stream()
                     .map(UserGroupUtil::getLabel)
                     .collect(joining(", "));
+            case RELATION -> formatRelation(context, fullColumn, value.getRelationRowRemoteId());
         }).filter(not(String::isBlank));
+    }
+
+    @Nullable
+    public static String formatRelation(@NonNull Context context, @NonNull FullColumn fullColumn, @Nullable Long rowRemoteId) {
+        return rowRemoteId == null
+                ? null
+                : fullColumn.getRelationLabel(rowRemoteId)
+                .filter(not(String::isBlank))
+                .orElseGet(() -> context.getString(R.string.relation_unknown_row, rowRemoteId));
     }
 
     @NonNull

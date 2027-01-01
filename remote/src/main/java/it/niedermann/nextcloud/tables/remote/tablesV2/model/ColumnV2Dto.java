@@ -41,6 +41,7 @@ public record ColumnV2Dto(
         @Nullable Boolean usergroupSelectUsers,
         @Nullable Boolean usergroupSelectGroups,
         @Nullable Boolean usergroupSelectTeams,
-        @Nullable Boolean showUserStatus
+        @Nullable Boolean showUserStatus,
+        @Nullable JsonElement customSettings
 ) implements Serializable, RemoteDto {
 }

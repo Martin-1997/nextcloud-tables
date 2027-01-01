@@ -2,6 +2,7 @@ package it.niedermann.nextcloud.tables.repository.sync.mapper.tablesV1;
 
 import androidx.annotation.NonNull;
 
+import it.niedermann.nextcloud.tables.repository.sync.mapper.shared.type.relation.RelationDataV1Mapper;
 import it.niedermann.nextcloud.tables.database.model.DataTypeServiceRegistry;
 import it.niedermann.nextcloud.tables.database.model.EDataType;
 import it.niedermann.nextcloud.tables.repository.sync.mapper.shared.type.DataV1Mapper;
@@ -46,6 +47,7 @@ public class TypeRemoteV1MapperServiceRegistry extends DataTypeServiceRegistry<D
             case SELECTION_CHECK ->
                     cache.computeIfAbsent(dataType, t -> new SelectionCheckDataV1Mapper());
             case USERGROUP -> cache.computeIfAbsent(dataType, t -> new UserGroupDataV1Mapper());
+            case RELATION -> cache.computeIfAbsent(dataType, t -> new RelationDataV1Mapper());
             case UNKNOWN -> cache.computeIfAbsent(dataType, t -> new UnknownRemoteMapper());
         };
     }

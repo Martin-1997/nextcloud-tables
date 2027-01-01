@@ -12,6 +12,7 @@ import java.util.function.Consumer;
 import java.util.stream.IntStream;
 
 import it.niedermann.nextcloud.tables.database.entity.Column;
+import it.niedermann.nextcloud.tables.database.entity.RelationOption;
 import it.niedermann.nextcloud.tables.database.entity.SelectionOption;
 import it.niedermann.nextcloud.tables.database.model.EDataType;
 import it.niedermann.nextcloud.tables.database.model.FullColumn;
@@ -90,6 +91,18 @@ public class RowSorterTest {
         assertEquals(List.of(3L, 1L, 2L, 4L), ids(ColumnOrder.apply(columns, List.of(103L, 101L, 999L))));
         assertEquals(List.of(1L, 2L, 3L, 4L), ids(ColumnOrder.apply(columns, null)));
         assertEquals(List.of(102L, 101L), ColumnOrder.toRemoteIds(columns, List.of(4L, 2L, 1L)));
+    }
+
+    @Test
+    public void relationsAreSortedByLabel() {
+        final var column = column(1, EDataType.RELATION);
+        column.setRelationOptions(List.of(new RelationOption(1, 7, "b"), new RelationOption(1, 8, "a")));
+        final var rows = List.of(
+                row(1, data(1, EDataType.RELATION, d -> d.getData().getValue().setRelationRowRemoteId(7L))),
+                row(2, data(1, EDataType.RELATION, d -> d.getData().getValue().setRelationRowRemoteId(8L))),
+                row(3));
+
+        assertEquals(List.of(3L, 2L, 1L), sort(rows, List.of(column), rule(1, false)));
     }
 
     private List<Long> ids(List<FullColumn> columns) {
