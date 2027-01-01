@@ -2,8 +2,10 @@ package it.niedermann.nextcloud.tables.features.view.edit;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import it.niedermann.nextcloud.tables.database.model.EViewLayout;
 import org.junit.Test;
 
 import java.util.List;
@@ -117,6 +119,20 @@ public class ViewDraftTest {
 
         view.setFilter(UNSUPPORTED);
         assertTrue(ViewDraft.createView(fullTable, new TableQuery(0, 7L).withFilter(RULE_A)).getFilter().contains("from-the-future"));
+    }
+
+    @Test
+    public void layoutIsOnlySetIfSupportedOrChosen() {
+        final var draft = new ViewDraft(new SavedView(), columns(1L));
+        assertNull(draft.toView("", "").getLayout());
+        draft.setLayout(EViewLayout.GALLERY);
+        draft.setCardTitleSource(1L);
+        assertEquals("gallery", draft.toView("", "").getLayout());
+        assertEquals(Long.valueOf(1), draft.toView("", "").getCardTitleSource());
+
+        final var unknown = new SavedView();
+        unknown.setLayout("from-the-future");
+        assertEquals("from-the-future", new ViewDraft(unknown, columns(1L)).toView("", "").getLayout());
     }
 
     private static List<FullColumn> columns(Long... remoteIds) {

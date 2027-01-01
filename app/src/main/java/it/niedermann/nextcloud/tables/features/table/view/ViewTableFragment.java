@@ -1,5 +1,10 @@
 package it.niedermann.nextcloud.tables.features.table.view;
 
+import androidx.recyclerview.widget.StaggeredGridLayoutManager;
+import it.niedermann.nextcloud.tables.database.model.EViewLayout;
+import it.niedermann.nextcloud.tables.database.model.FullRow;
+import it.niedermann.nextcloud.tables.features.table.view.card.CardFactory;
+import it.niedermann.nextcloud.tables.features.table.view.card.CardsAdapter;
 import java.util.Objects;
 import it.niedermann.nextcloud.tables.features.view.edit.EditViewActivity;
 import it.niedermann.nextcloud.tables.features.view.edit.ViewDraft;
@@ -61,10 +66,14 @@ public class ViewTableFragment extends Fragment {
 
     private static final Logger logger = Logger.getLogger(ViewTableFragment.class.getSimpleName());
 
+    private static final int CARD_WIDTH_DP = 200;
+
     private FragmentTableBinding binding;
     private MainViewModel mainViewModel;
     private ViewTableViewModel viewTableViewModel;
     private TableViewAdapter adapter;
+    private CardsAdapter cardsAdapter;
+    private CardFactory cardFactory;
 
     private FilterFormatter filterFormatter;
     /// `null` as long as no table is displayed
@@ -103,6 +112,33 @@ public class ViewTableFragment extends Fragment {
                 final var requestedPositionRange = new Range<>((long) first, (long) last);
                 viewTableViewModel.requestRowPositionRange(requestedPositionRange);
                 mainViewModel.setIsNestedFragmentScrolledToTop(binding.tableView.getScrollHandler().getRowPosition() == 0);
+            }
+        });
+
+        cardFactory = new CardFactory(requireContext());
+        cardsAdapter = new CardsAdapter(new CardsAdapter.Listener() {
+            @Override
+            public void onCardClicked(@NonNull FullRow row) {
+                final var fullTable = currentState == null ? null : currentState.currentFullTable();
+                if (fullTable != null && fullTable.getTable().hasUpdatePermission()) {
+                    startActivity(EditRowActivity.createEditIntent(requireContext(), currentState.account(), fullTable.getTable(), fullTable.getView(), row.getRow()));
+                }
+            }
+
+            @Override
+            public void onCardLongClicked(@NonNull View anchor, @NonNull FullRow row) {
+                if (currentState != null && currentState.currentFullTable() != null) {
+                    showRowMenu(currentState, currentState.currentFullTable(), row, anchor, null);
+                }
+            }
+        });
+        final var columns = Math.max(2, getResources().getConfiguration().screenWidthDp / CARD_WIDTH_DP);
+        binding.cards.setLayoutManager(new StaggeredGridLayoutManager(columns, StaggeredGridLayoutManager.VERTICAL));
+        binding.cards.setAdapter(cardsAdapter);
+        binding.cards.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override
+            public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
+                mainViewModel.setIsNestedFragmentScrolledToTop(!recyclerView.canScrollVertically(-1));
             }
         });
 
@@ -278,6 +314,8 @@ public class ViewTableFragment extends Fragment {
             logger.info(() -> "Current table: " + null);
             adapter.setAllItems(state.account(), Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), 0, List.of());
             binding.tableView.setTableViewListener(null);
+            binding.cards.setVisibility(View.GONE);
+            binding.tableView.setVisibility(View.VISIBLE);
             lastTableId = null;
             lastViewId = null;
             currentQuery = null;
@@ -313,6 +351,14 @@ public class ViewTableFragment extends Fragment {
             columnOffset = 0;
             lastTableId = fullTable.getTable().getId();
             lastViewId = viewId;
+        }
+
+        final var showCards = view != null && view.getLayoutOrDefault() != EViewLayout.TABLE;
+        binding.tableView.setVisibility(showCards ? View.GONE : View.VISIBLE);
+        binding.cards.setVisibility(showCards ? View.VISIBLE : View.GONE);
+        cardsAdapter.setItems(state.account(), showCards ? cardFactory.createCards(state.account(), fullTable, view) : List.of());
+        if (showCards) {
+            return;
         }
 
         // Workaround for https://github.com/stefan-niedermann/nextcloud-tables/issues/16
@@ -363,70 +409,12 @@ public class ViewTableFragment extends Fragment {
 
             @Override
             public void onCellLongPressed(@NonNull RecyclerView.ViewHolder cellView, int columnPosition, int rowPosition) {
-                if (!fullTable.getTable().hasUpdatePermission() && !fullTable.getTable().hasDeletePermission() && !fullTable.getTable().hasCreatePermission()) {
-                    logger.info(() -> "Insufficient permissions: " + EPermissionV2Dto.UPDATE + ", " + EPermissionV2Dto.DELETE);
+                final var row = adapter.getRowHeaderItem(rowPosition);
+                if (row == null) {
+                    ExceptionDialogFragment.newInstance(new IllegalStateException("No row header at position " + rowPosition), state.account()).show(getChildFragmentManager(), ExceptionDialogFragment.class.getSimpleName());
                     return;
                 }
-
-                final var popup = new PopupMenu(requireContext(), cellView.itemView);
-                popup.inflate(R.menu.context_menu_cell);
-
-                final var menu = popup.getMenu();
-
-                menu.findItem(R.id.edit_row).setVisible(fullTable.getTable().hasUpdatePermission());
-                menu.findItem(R.id.duplicate_row).setVisible(fullTable.getTable().hasCreatePermission());
-                menu.findItem(R.id.delete_row).setVisible(fullTable.getTable().hasDeletePermission());
-
-                final var quickActionMenuItem = menu.findItem(R.id.quick_action);
-                if (fullTable.getTable().hasUpdatePermission() && cellView instanceof CellViewHolder) {
-
-                    ((CellViewHolder) cellView).getQuickActionProvider().ifPresentOrElse(
-                            quickActionProvider -> {
-                                quickActionMenuItem.setVisible(true);
-                                quickActionMenuItem.setTitle(quickActionProvider.title());
-                            },
-                            () -> quickActionMenuItem.setVisible(false)
-                    );
-
-                } else {
-                    quickActionMenuItem.setVisible(false);
-                }
-
-                popup.setOnMenuItemClickListener(item -> {
-                    final var row = adapter.getRowHeaderItem(rowPosition);
-                    if (row == null) {
-                        ExceptionDialogFragment.newInstance(new IllegalStateException("No row header at position " + rowPosition), state.account()).show(getChildFragmentManager(), ExceptionDialogFragment.class.getSimpleName());
-                        return false;
-                    }
-
-                    if (item.getItemId() == R.id.edit_row) {
-                        startActivity(EditRowActivity.createEditIntent(requireContext(), state.account(), fullTable.getTable(), view, row.getRow()));
-
-                    } else if (item.getItemId() == R.id.duplicate_row) {
-                        startActivity(EditRowActivity.createDuplicateIntent(requireContext(), state.account(), fullTable.getTable(), view, row.getRow()));
-
-                    } else if (item.getItemId() == R.id.delete_row) {
-                        new MaterialAlertDialogBuilder(requireContext())
-                                .setTitle(R.string.delete_row)
-                                .setMessage(R.string.delete_row_message)
-                                .setPositiveButton(R.string.simple_delete, (dialog, which) -> {
-                                    viewTableViewModel.deleteRow(fullTable.getTable(), row.getRow()).whenCompleteAsync((result, exception) -> {
-                                        if (exception != null && getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.CREATED)) {
-                                            ExceptionDialogFragment.newInstance(exception, state.account()).show(getChildFragmentManager(), ExceptionDialogFragment.class.getSimpleName());
-                                        }
-                                    }, ContextCompat.getMainExecutor(requireContext()));
-                                })
-                                .setNeutralButton(android.R.string.cancel, (dialog, which) -> dialog.dismiss())
-                                .show();
-
-                    } else {
-                        ExceptionDialogFragment.newInstance(new IllegalStateException("Unexpected menu item ID in row context menu: " + item.getItemId()), state.account()).show(getChildFragmentManager(), ExceptionDialogFragment.class.getSimpleName());
-                        return false;
-                    }
-
-                    return true;
-                });
-                popup.show();
+                showRowMenu(state, fullTable, row, cellView.itemView, cellView instanceof CellViewHolder cellViewHolder ? cellViewHolder : null);
             }
 
             @Override
@@ -491,6 +479,72 @@ public class ViewTableFragment extends Fragment {
                 popup.show();
             }
         });
+    }
+
+    /// @param cellView `null` if the whole row is displayed by the `anchor`
+    private void showRowMenu(@NonNull ViewTableViewModel.UiState state,
+                             @NonNull FullTable fullTable,
+                             @NonNull FullRow row,
+                             @NonNull View anchor,
+                             @Nullable CellViewHolder cellView) {
+        if (!fullTable.getTable().hasUpdatePermission() && !fullTable.getTable().hasDeletePermission() && !fullTable.getTable().hasCreatePermission()) {
+            logger.info(() -> "Insufficient permissions: " + EPermissionV2Dto.UPDATE + ", " + EPermissionV2Dto.DELETE);
+            return;
+        }
+
+        final var popup = new PopupMenu(requireContext(), anchor);
+        popup.inflate(R.menu.context_menu_cell);
+
+        final var menu = popup.getMenu();
+
+        menu.findItem(R.id.edit_row).setVisible(fullTable.getTable().hasUpdatePermission());
+        menu.findItem(R.id.duplicate_row).setVisible(fullTable.getTable().hasCreatePermission());
+        menu.findItem(R.id.delete_row).setVisible(fullTable.getTable().hasDeletePermission());
+
+        final var quickActionMenuItem = menu.findItem(R.id.quick_action);
+        if (fullTable.getTable().hasUpdatePermission() && cellView != null) {
+
+            cellView.getQuickActionProvider().ifPresentOrElse(
+                    quickActionProvider -> {
+                        quickActionMenuItem.setVisible(true);
+                        quickActionMenuItem.setTitle(quickActionProvider.title());
+                    },
+                    () -> quickActionMenuItem.setVisible(false)
+            );
+
+        } else {
+            quickActionMenuItem.setVisible(false);
+        }
+
+        popup.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == R.id.edit_row) {
+                startActivity(EditRowActivity.createEditIntent(requireContext(), state.account(), fullTable.getTable(), fullTable.getView(), row.getRow()));
+
+            } else if (item.getItemId() == R.id.duplicate_row) {
+                startActivity(EditRowActivity.createDuplicateIntent(requireContext(), state.account(), fullTable.getTable(), fullTable.getView(), row.getRow()));
+
+            } else if (item.getItemId() == R.id.delete_row) {
+                new MaterialAlertDialogBuilder(requireContext())
+                        .setTitle(R.string.delete_row)
+                        .setMessage(R.string.delete_row_message)
+                        .setPositiveButton(R.string.simple_delete, (dialog, which) -> {
+                            viewTableViewModel.deleteRow(fullTable.getTable(), row.getRow()).whenCompleteAsync((result, exception) -> {
+                                if (exception != null && getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.CREATED)) {
+                                    ExceptionDialogFragment.newInstance(exception, state.account()).show(getChildFragmentManager(), ExceptionDialogFragment.class.getSimpleName());
+                                }
+                            }, ContextCompat.getMainExecutor(requireContext()));
+                        })
+                        .setNeutralButton(android.R.string.cancel, (dialog, which) -> dialog.dismiss())
+                        .show();
+
+            } else {
+                ExceptionDialogFragment.newInstance(new IllegalStateException("Unexpected menu item ID in row context menu: " + item.getItemId()), state.account()).show(getChildFragmentManager(), ExceptionDialogFragment.class.getSimpleName());
+                return false;
+            }
+
+            return true;
+        });
+        popup.show();
     }
 
     @Override

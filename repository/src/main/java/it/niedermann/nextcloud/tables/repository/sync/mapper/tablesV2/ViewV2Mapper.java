@@ -35,6 +35,11 @@ public class ViewV2Mapper {
         view.setSort(Optional.ofNullable(dto.sort()).orElseGet(Collections::emptyList).stream()
                 .map(rule -> new SortRule(rule.columnId(), SortRuleV2Dto.MODE_DESC.equals(rule.mode())))
                 .toList());
+        view.setLayout(dto.layout());
+        if (dto.viewSettings() != null) {
+            view.setCardBackgroundSource(dto.viewSettings().cardBackgroundSource());
+            view.setCardTitleSource(dto.viewSettings().cardTitleSource());
+        }
         return view;
     }
 
@@ -85,6 +90,14 @@ public class ViewV2Mapper {
                 sort.add(rule);
             });
             data.add("sort", sort);
+        }
+
+        if (view.getLayout() != null) {
+            final var viewSettings = new JsonObject();
+            viewSettings.addProperty("cardBackgroundSource", view.getCardBackgroundSource());
+            viewSettings.addProperty("cardTitleSource", view.getCardTitleSource());
+            data.addProperty("layout", view.getLayout());
+            data.add("viewSettings", viewSettings);
         }
 
         return new UpdateViewRequestV1Dto(data);

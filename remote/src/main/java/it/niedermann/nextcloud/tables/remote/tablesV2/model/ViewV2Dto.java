@@ -25,7 +25,11 @@ public record ViewV2Dto(
         @Nullable List<ViewColumnV2Dto> columnSettings,
         @Nullable List<SortRuleV2Dto> sort,
         /// Empty if the user is not allowed to know the filter
-        @Nullable JsonElement filter
+        @Nullable JsonElement filter,
+        /// @since 2.4.0
+        @Nullable String layout,
+        /// @since 2.4.0
+        @Nullable ViewSettingsV2Dto viewSettings
 ) implements RemoteDto {
 
     public record ViewColumnV2Dto(
@@ -33,6 +37,12 @@ public record ViewV2Dto(
             int order,
             @Nullable Boolean readonly,
             @Nullable Boolean mandatory
+    ) {
+    }
+
+    public record ViewSettingsV2Dto(
+            @Nullable Long cardBackgroundSource,
+            @Nullable Long cardTitleSource
     ) {
     }
 

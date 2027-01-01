@@ -447,12 +447,17 @@ public class LiveSyncTest {
         final var edited = tablet.view("My view");
         edited.setTitle("Renamed");
         edited.setFilter("[]");
+        edited.setLayout("gallery");
+        edited.setCardTitleSource(a);
         edited.setFavorite(true);
         edited.setStatus(DBStatus.LOCAL_EDITED);
         tablet.db.getSavedViewDao().update(edited);
         tablet.sync();
         phone.sync();
         assertTrue(phone.view("Renamed").isFavorite());
+        assertEquals("gallery", phone.view("Renamed").getLayout());
+        assertEquals(a, phone.view("Renamed").getCardTitleSource());
+        assertNull(phone.view("Renamed").getCardBackgroundSource());
         assertEquals(List.of("3", "2", "1"), texts(phone.display(phone.view("Renamed")), a));
 
         final var deleted = phone.db.getSavedViewDao().get(view.getId());

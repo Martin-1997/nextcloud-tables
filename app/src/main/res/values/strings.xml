@@ -293,4 +293,15 @@
     <string name="share_permission_update">Edit rows</string>
     <string name="share_permission_delete">Delete rows</string>
     <string name="share_permission_manage">Manage</string>
+    <string name="view_layout">Layout</string>
+    <string name="view_layout_table">Table</string>
+    <string name="view_layout_tiles">Tiles</string>
+    <string name="view_layout_gallery">Gallery</string>
+    <string name="view_card_title">Title</string>
+    <string name="view_card_title_automatic">Automatic</string>
+    <string name="view_card_image">Image</string>
+    <string name="view_card_image_none">None</string>
+    <!-- TRANSLATORS Name of a setting and its value, for example "Title: Automatic" -->
+    <string name="view_card_source">%1$s: %2$s</string>
+    <string name="view_card_untitled">Untitled</string>
 </resources>

@@ -1,5 +1,6 @@
 package it.niedermann.nextcloud.tables.features.view.edit;
 
+import it.niedermann.nextcloud.tables.database.model.EViewLayout;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
@@ -27,11 +28,20 @@ public class ViewDraft implements Serializable {
     private final List<ArrayList<FilterRule>> filter = new ArrayList<>();
     private final List<SortRule> sort = new ArrayList<>();
     private boolean filterChanged = false;
+    @NonNull
+    private EViewLayout layout;
+    @Nullable
+    private Long cardBackgroundSource;
+    @Nullable
+    private Long cardTitleSource;
 
     /// @param columns all columns of the table in their order
     public ViewDraft(@NonNull SavedView view, @NonNull List<FullColumn> columns) {
         this.view = new SavedView(view);
         ViewFilter.parse(view.getFilter()).forEach(group -> filter.add(new ArrayList<>(group)));
+        layout = view.getLayoutOrDefault();
+        cardBackgroundSource = view.getCardBackgroundSource();
+        cardTitleSource = view.getCardTitleSource();
         sort.addAll(Optional.ofNullable(view.getSort()).orElseGet(List::of));
 
         final var viewColumns = Optional.ofNullable(view.getColumns()).orElseGet(List::of);
@@ -55,6 +65,11 @@ public class ViewDraft implements Serializable {
         final var current = fullTable.getView();
         final var view = new SavedView();
         view.setColumns(current == null ? null : current.getColumns());
+        if (current != null) {
+            view.setLayout(current.getLayout());
+            view.setCardBackgroundSource(current.getCardBackgroundSource());
+            view.setCardTitleSource(current.getCardTitleSource());
+        }
         view.setFilter(ViewFilter.and(current == null ? null : current.getFilter(), query.filters()));
         view.setSort(!query.sort().isEmpty()
                 ? query.sort()
@@ -70,10 +85,43 @@ public class ViewDraft implements Serializable {
         result.setEmoji(emoji);
         result.setColumns(new ArrayList<>(columns.stream().filter(DraftColumn::selected).map(DraftColumn::column).toList()));
         result.setSort(new ArrayList<>(sort));
+        // Layouts must not be sent to servers which do not support them
+        if (layout != view.getLayoutOrDefault() || view.getLayout() != null) {
+            result.setLayout(layout == view.getLayoutOrDefault() ? view.getLayout() : layout.remoteId);
+            result.setCardBackgroundSource(cardBackgroundSource);
+            result.setCardTitleSource(cardTitleSource);
+        }
         if (filterChanged) {
             result.setFilter(ViewFilter.toJson(new ArrayList<>(filter)));
         }
         return result;
+    }
+
+    @NonNull
+    public EViewLayout getLayout() {
+        return layout;
+    }
+
+    public void setLayout(@NonNull EViewLayout layout) {
+        this.layout = layout;
+    }
+
+    @Nullable
+    public Long getCardBackgroundSource() {
+        return cardBackgroundSource;
+    }
+
+    public void setCardBackgroundSource(@Nullable Long cardBackgroundSource) {
+        this.cardBackgroundSource = cardBackgroundSource;
+    }
+
+    @Nullable
+    public Long getCardTitleSource() {
+        return cardTitleSource;
+    }
+
+    public void setCardTitleSource(@Nullable Long cardTitleSource) {
+        this.cardTitleSource = cardTitleSource;
     }
 
     public boolean hasSelectedColumns() {
