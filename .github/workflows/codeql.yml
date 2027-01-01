@@ -22,7 +22,8 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
           check-latest: true
-          cache: 'gradle'
+      # Only saves the cache on the default branch, otherwise the branches would exceed the limit of GitHub
+      - uses: gradle/actions/setup-gradle@v5
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v4
         with:
