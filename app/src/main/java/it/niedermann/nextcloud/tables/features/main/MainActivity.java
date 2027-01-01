@@ -2,6 +2,7 @@ package it.niedermann.nextcloud.tables.features.main;
 
 import it.niedermann.nextcloud.tables.features.history.HistoryActivity;
 import it.niedermann.nextcloud.tables.features.importfile.ImportActivity;
+import it.niedermann.nextcloud.tables.features.notifications.NotificationSettingsDialogFragment;
 import it.niedermann.nextcloud.tables.features.share.ManageSharesActivity;
 import it.niedermann.nextcloud.tables.repository.activity.ActivityTarget;
 import it.niedermann.nextcloud.tables.repository.share.ShareTarget;
@@ -27,6 +28,7 @@ import androidx.core.content.ContextCompat;
 import androidx.core.splashscreen.SplashScreen;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.fragment.app.DialogFragment;
 import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.ViewModelProvider;
 
@@ -38,6 +40,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Supplier;
 import java.util.logging.Logger;
 
 import it.niedermann.nextcloud.tables.features.table.view.ViewTableFragment;
@@ -72,6 +75,9 @@ public class MainActivity extends AppCompatActivity {
     /// `null` if there is no current table or the server does not provide activities
     @Nullable
     private Intent activityIntent;
+    /// `null` if there is no current table or the server does not support it
+    @Nullable
+    private Supplier<DialogFragment> notificationSettings;
     private MainViewModel mainViewModel;
 
     @Override
@@ -182,7 +188,11 @@ public class MainActivity extends AppCompatActivity {
         activityIntent = account != null && account.isActivityEnabled() && isSynchronized
                 ? HistoryActivity.createIntent(this, account, ActivityTarget.of(table, view))
                 : null;
-        updateActivityMenuItem();
+        final var version = account == null ? null : account.getTablesVersion();
+        notificationSettings = version != null && version.supportsNotifications() && isSynchronized
+                ? () -> NotificationSettingsDialogFragment.newInstance(account, view == null ? ShareTarget.of(table) : ShareTarget.of(view))
+                : null;
+        updateMenuItems(binding.toolbar.getMenu());
 
         final var hasCreatePermission = Optional
                 .ofNullable(table)
@@ -196,10 +206,14 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /// The menu might be created before or after the current table is known
-    private void updateActivityMenuItem() {
-        final var item = binding.toolbar.getMenu().findItem(R.id.activity);
-        if (item != null) {
-            item.setVisible(activityIntent != null);
+    private void updateMenuItems(@NonNull Menu menu) {
+        final var activity = menu.findItem(R.id.activity);
+        if (activity != null) {
+            activity.setVisible(activityIntent != null);
+        }
+        final var notifications = menu.findItem(R.id.notifications);
+        if (notifications != null) {
+            notifications.setVisible(notificationSettings != null);
         }
     }
 
@@ -418,7 +432,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.menu_main_toolbar, menu);
-        menu.findItem(R.id.activity).setVisible(activityIntent != null);
+        updateMenuItems(menu);
         return true;
     }
 
@@ -440,6 +454,11 @@ public class MainActivity extends AppCompatActivity {
         } else if (id == R.id.activity) {
             if (activityIntent != null) {
                 startActivity(activityIntent);
+            }
+            return true;
+        } else if (id == R.id.notifications) {
+            if (notificationSettings != null) {
+                notificationSettings.get().show(getSupportFragmentManager(), NotificationSettingsDialogFragment.class.getSimpleName());
             }
             return true;
         } else if (id == R.id.import_file) {

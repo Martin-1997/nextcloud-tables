@@ -10,12 +10,14 @@ import static org.junit.Assume.assumeNotNull;
 
 import it.niedermann.nextcloud.tables.repository.ActivityRepository;
 import it.niedermann.nextcloud.tables.repository.ImportRepository;
+import it.niedermann.nextcloud.tables.repository.NotificationRepository;
 import it.niedermann.nextcloud.tables.repository.ShareRepository;
 import it.niedermann.nextcloud.tables.repository.activity.ActivityTarget;
 import it.niedermann.nextcloud.tables.repository.importer.ColumnMapping;
 import it.niedermann.nextcloud.tables.repository.importer.ImportColumn;
 import it.niedermann.nextcloud.tables.repository.importer.ImportFile;
 import it.niedermann.nextcloud.tables.repository.importer.ImportResult;
+import it.niedermann.nextcloud.tables.repository.notification.NotificationSetting;
 import it.niedermann.nextcloud.tables.repository.share.RequestRejectedException;
 import it.niedermann.nextcloud.tables.repository.share.Share;
 import it.niedermann.nextcloud.tables.repository.share.SharePermission;
@@ -162,6 +164,20 @@ public class LiveSyncTest {
 
         final var unknown = new ActivityTarget(ActivityTarget.Type.ROW, Integer.MAX_VALUE, "");
         assertEquals(List.of(), repository.getActivities(phone.account(), unknown, ActivityRepository.LATEST).join().activities());
+    }
+
+    @Test
+    public void changesNotificationSettings() {
+        final var repository = new NotificationRepository(RuntimeEnvironment.getApplication(), phone.server);
+        final var target = ShareTarget.of(phone.table());
+        assertEquals(Set.of(), repository.getSettings(phone.account(), target).join());
+
+        repository.setEnabled(phone.account(), target, NotificationSetting.CONTENT, true).join();
+        repository.setEnabled(phone.account(), target, NotificationSetting.ASSIGNED, true).join();
+        assertEquals(Set.of(NotificationSetting.CONTENT, NotificationSetting.ASSIGNED), repository.getSettings(phone.account(), target).join());
+
+        repository.setEnabled(phone.account(), target, NotificationSetting.CONTENT, false).join();
+        assertEquals(Set.of(NotificationSetting.ASSIGNED), repository.getSettings(phone.account(), target).join());
     }
 
     @Test
