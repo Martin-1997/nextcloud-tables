@@ -37,7 +37,7 @@ import it.niedermann.nextcloud.tables.database.dao.LocalChangeDao;
 import it.niedermann.nextcloud.tables.database.dao.RelationOptionDao;
 import it.niedermann.nextcloud.tables.database.dao.RowDao;
 import it.niedermann.nextcloud.tables.database.dao.SavedViewDao;
-import it.niedermann.nextcloud.tables.database.dao.TablesApplicationDao;
+import it.niedermann.nextcloud.tables.database.dao.SavedApplicationDao;
 import it.niedermann.nextcloud.tables.database.dao.SearchProviderDao;
 import it.niedermann.nextcloud.tables.database.dao.SelectionOptionDao;
 import it.niedermann.nextcloud.tables.database.dao.TableDao;
@@ -54,7 +54,7 @@ import it.niedermann.nextcloud.tables.database.entity.LocalChange;
 import it.niedermann.nextcloud.tables.database.entity.RelationOption;
 import it.niedermann.nextcloud.tables.database.entity.Row;
 import it.niedermann.nextcloud.tables.database.entity.SavedView;
-import it.niedermann.nextcloud.tables.database.entity.TablesApplication;
+import it.niedermann.nextcloud.tables.database.entity.SavedApplication;
 import it.niedermann.nextcloud.tables.database.entity.SearchProvider;
 import it.niedermann.nextcloud.tables.database.entity.SelectionOption;
 import it.niedermann.nextcloud.tables.database.entity.Table;
@@ -88,7 +88,7 @@ import it.niedermann.nextcloud.tables.shared.SharedExecutors;
                 LocalChange.class,
                 RelationOption.class,
                 SavedView.class,
-                TablesApplication.class,
+                SavedApplication.class,
         },
         autoMigrations = {
                 @AutoMigration(from = 3, to = 4, spec = Migration_3_4.class),
@@ -223,5 +223,5 @@ public abstract class TablesDatabase extends RoomDatabase {
 
     public abstract SavedViewDao getSavedViewDao();
 
-    public abstract TablesApplicationDao getTablesApplicationDao();
+    public abstract SavedApplicationDao getSavedApplicationDao();
 }

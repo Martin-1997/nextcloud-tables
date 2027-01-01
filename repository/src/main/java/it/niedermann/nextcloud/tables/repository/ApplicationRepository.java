@@ -11,7 +11,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 
 import it.niedermann.nextcloud.tables.database.entity.Account;
-import it.niedermann.nextcloud.tables.database.entity.TablesApplication;
+import it.niedermann.nextcloud.tables.database.entity.SavedApplication;
 import it.niedermann.nextcloud.tables.remote.RequestHelper;
 import it.niedermann.nextcloud.tables.repository.share.RequestRejectedException;
 import it.niedermann.nextcloud.tables.repository.sync.mapper.tablesV2.ApplicationV2Mapper;
@@ -37,7 +37,7 @@ public class ApplicationRepository {
     /// Creates the application if it has no remote ID
     @AnyThread
     @NonNull
-    public CompletableFuture<Void> save(@NonNull Account account, @NonNull TablesApplication application) {
+    public CompletableFuture<Void> save(@NonNull Account account, @NonNull SavedApplication application) {
         final var request = applicationMapper.toRequest(application);
         final var remoteId = application.getRemoteId();
         return requestHelper.executeTablesV2Request(account, api -> remoteId == null

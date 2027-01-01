@@ -16,7 +16,7 @@ import it.niedermann.nextcloud.tables.R;
 import it.niedermann.nextcloud.tables.database.entity.OnSharePermission;
 import it.niedermann.nextcloud.tables.database.entity.SavedView;
 import it.niedermann.nextcloud.tables.database.entity.Table;
-import it.niedermann.nextcloud.tables.database.entity.TablesApplication;
+import it.niedermann.nextcloud.tables.database.entity.SavedApplication;
 import it.niedermann.nextcloud.tables.database.model.ApplicationNode;
 
 @RunWith(RobolectricTestRunner.class)
@@ -45,7 +45,7 @@ public class ApplicationDraftTest {
 
     @Test
     public void keepsUnknownIconsAndNodes() {
-        final var application = new TablesApplication();
+        final var application = new SavedApplication();
         application.setId(1);
         application.setRemoteId(2L);
         application.setIconName("volcano");

@@ -24,7 +24,7 @@ import java.util.List;
 
 import it.niedermann.nextcloud.tables.R;
 import it.niedermann.nextcloud.tables.database.entity.Account;
-import it.niedermann.nextcloud.tables.database.entity.TablesApplication;
+import it.niedermann.nextcloud.tables.database.entity.SavedApplication;
 import it.niedermann.nextcloud.tables.database.model.ApplicationNode;
 
 @RunWith(RobolectricTestRunner.class)
@@ -33,7 +33,7 @@ public class EditApplicationActivityTest {
 
     @Test
     public void displaysApplication() {
-        final var application = new TablesApplication();
+        final var application = new SavedApplication();
         application.setName("Projects");
         application.setIconName("rocket");
         application.setDescription("All projects");

@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.IntStream;
 
-import it.niedermann.nextcloud.tables.database.entity.TablesApplication;
+import it.niedermann.nextcloud.tables.database.entity.SavedApplication;
 import it.niedermann.nextcloud.tables.database.model.ApplicationNode;
 import it.niedermann.nextcloud.tables.remote.tablesV2.model.ContextRequestV2Dto;
 import it.niedermann.nextcloud.tables.remote.tablesV2.model.ContextV2Dto;
@@ -18,13 +18,13 @@ public class ApplicationV2Mapper {
 
     /// @return without local IDs
     @NonNull
-    public TablesApplication toEntity(@NonNull ContextV2Dto dto) {
+    public SavedApplication toEntity(@NonNull ContextV2Dto dto) {
         final var orders = new HashMap<Long, Integer>();
         Optional.ofNullable(dto.pages()).orElse(Map.of()).values().stream()
                 .flatMap(page -> Optional.ofNullable(page.content()).orElse(Map.of()).values().stream())
                 .forEach(content -> orders.merge(content.nodeRelationId(), content.order(), Math::min));
 
-        final var application = new TablesApplication();
+        final var application = new SavedApplication();
         application.setRemoteId(dto.remoteId());
         application.setName(Optional.ofNullable(dto.name()).orElse(""));
         application.setIconName(Optional.ofNullable(dto.iconName()).orElse(""));
@@ -41,7 +41,7 @@ public class ApplicationV2Mapper {
     }
 
     @NonNull
-    public ContextRequestV2Dto toRequest(@NonNull TablesApplication application) {
+    public ContextRequestV2Dto toRequest(@NonNull SavedApplication application) {
         final var nodes = application.getNodes();
         return new ContextRequestV2Dto(
                 application.getName(),

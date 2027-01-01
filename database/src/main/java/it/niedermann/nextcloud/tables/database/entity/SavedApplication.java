@@ -27,7 +27,7 @@ import it.niedermann.nextcloud.tables.database.model.ApplicationNode;
                 )
         }
 )
-public class TablesApplication extends AbstractRemoteEntity implements Serializable {
+public class SavedApplication extends AbstractRemoteEntity implements Serializable {
 
     @NonNull
     @ColumnInfo(defaultValue = "")
@@ -51,12 +51,12 @@ public class TablesApplication extends AbstractRemoteEntity implements Serializa
     @ColumnInfo(defaultValue = "[]")
     private List<ApplicationNode> nodes = List.of();
 
-    public TablesApplication() {
+    public SavedApplication() {
         // Default constructor
     }
 
     @Ignore
-    public TablesApplication(@NonNull TablesApplication application) {
+    public SavedApplication(@NonNull SavedApplication application) {
         super(application);
         this.name = application.getName();
         this.iconName = application.getIconName();
@@ -120,7 +120,7 @@ public class TablesApplication extends AbstractRemoteEntity implements Serializa
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         if (!super.equals(o)) return false;
-        final var that = (TablesApplication) o;
+        final var that = (SavedApplication) o;
         return Objects.equals(name, that.name) && Objects.equals(iconName, that.iconName) && Objects.equals(description, that.description) && Objects.equals(owner, that.owner) && Objects.equals(nodes, that.nodes);
     }
 

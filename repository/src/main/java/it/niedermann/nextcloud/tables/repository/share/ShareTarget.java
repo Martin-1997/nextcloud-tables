@@ -6,7 +6,7 @@ import java.io.Serializable;
 
 import it.niedermann.nextcloud.tables.database.entity.SavedView;
 import it.niedermann.nextcloud.tables.database.entity.Table;
-import it.niedermann.nextcloud.tables.database.entity.TablesApplication;
+import it.niedermann.nextcloud.tables.database.entity.SavedApplication;
 
 /// Table or view which can be shared
 public record ShareTarget(
@@ -29,7 +29,7 @@ public record ShareTarget(
 
     /// @throws NullPointerException if the application is not synchronized yet
     @NonNull
-    public static ShareTarget of(@NonNull TablesApplication application) {
+    public static ShareTarget of(@NonNull SavedApplication application) {
         return new ShareTarget(application.getRemoteId(), Type.APPLICATION, application.getName());
     }
 

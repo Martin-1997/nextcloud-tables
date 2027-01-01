@@ -16,7 +16,7 @@ import java.util.List;
 
 import it.niedermann.nextcloud.tables.R;
 import it.niedermann.nextcloud.tables.database.entity.Account;
-import it.niedermann.nextcloud.tables.database.entity.TablesApplication;
+import it.niedermann.nextcloud.tables.database.entity.SavedApplication;
 import it.niedermann.nextcloud.tables.databinding.ActivityApplicationBinding;
 import it.niedermann.nextcloud.tables.features.share.ManageSharesActivity;
 import it.niedermann.nextcloud.tables.features.transfer.TransferTableDialogFragment;
@@ -30,7 +30,7 @@ public class ApplicationActivity extends AbstractApplicationActivity {
     private ActivityApplicationBinding binding;
     private ApplicationItemsAdapter adapter;
     @Nullable
-    private TablesApplication application;
+    private SavedApplication application;
     private List<ApplicationItem> items = List.of();
 
     @Override
@@ -112,7 +112,7 @@ public class ApplicationActivity extends AbstractApplicationActivity {
     }
 
     @NonNull
-    public static Intent createIntent(@NonNull Context context, @NonNull Account account, @NonNull TablesApplication application) {
+    public static Intent createIntent(@NonNull Context context, @NonNull Account account, @NonNull SavedApplication application) {
         return new Intent(context, ApplicationActivity.class)
                 .putExtra(KEY_ACCOUNT, account)
                 .putExtra(KEY_APPLICATION_ID, application.getId());
