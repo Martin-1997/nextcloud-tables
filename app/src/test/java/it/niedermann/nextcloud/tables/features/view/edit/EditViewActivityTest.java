@@ -59,7 +59,7 @@ public class EditViewActivityTest {
         final var table = new Table();
         CompletableFuture.runAsync(() -> {
             final var account = new Account();
-            account.setAccountName("alice");
+            account.setAccountName("alice" + System.nanoTime()); // All tests share the same database
             account.setId(db.getAccountDao().insert(account));
             table.setAccountId(account.getId());
             table.setId(db.getTableDao().insert(table));
