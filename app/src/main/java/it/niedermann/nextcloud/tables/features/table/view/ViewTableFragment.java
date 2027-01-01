@@ -9,6 +9,7 @@ import android.view.ViewGroup;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
@@ -19,11 +20,14 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import it.niedermann.nextcloud.tables.R;
 import it.niedermann.nextcloud.tables.database.entity.Column;
+import it.niedermann.nextcloud.tables.database.entity.LocalChange;
 import it.niedermann.nextcloud.tables.databinding.FragmentTableBinding;
 import it.niedermann.nextcloud.tables.features.column.edit.EditColumnActivity;
 import it.niedermann.nextcloud.tables.features.exception.ExceptionDialogFragment;
@@ -45,6 +49,8 @@ public class ViewTableFragment extends Fragment {
     private TableViewAdapter adapter;
 
     private Long lastTableId = null;
+    @Nullable
+    private ViewTableViewModel.UiState currentState = null;
 
     @Override
     public void onAttach(@NonNull Context context) {
@@ -72,11 +78,30 @@ public class ViewTableFragment extends Fragment {
         });
 
         viewTableViewModel.getUiState().observe(getViewLifecycleOwner(), this::applyUiState);
+        viewTableViewModel.getUnresolvedChanges().observe(getViewLifecycleOwner(), this::applyUnresolvedChanges);
 
         return binding.getRoot();
     }
 
+    private void applyUnresolvedChanges(@NonNull List<LocalChange> changes) {
+        // The decision about a deleted row covers all of its cells
+        final var count = (int) changes.stream()
+                .map(change -> change.isRowDeletedOnServer() ? "row " + change.getRowId() : change.getRowId() + ":" + change.getColumnId())
+                .distinct()
+                .count();
+
+        binding.conflicts.setVisibility(count == 0 ? View.GONE : View.VISIBLE);
+        binding.conflictsText.setText(getResources().getQuantityString(R.plurals.conflicts, count, count));
+        binding.conflictsResolve.setOnClickListener(v -> {
+            final var account = Optional.ofNullable(currentState).map(ViewTableViewModel.UiState::account).orElse(null);
+            if (account != null && !changes.isEmpty() && !getChildFragmentManager().isStateSaved()) {
+                ResolveConflictDialogFragment.show(getChildFragmentManager(), account, changes);
+            }
+        });
+    }
+
     private void applyUiState(@NonNull ViewTableViewModel.UiState state) {
+        currentState = state;
         final var fullTable = state.currentFullTable();
 
         if (fullTable == null) {

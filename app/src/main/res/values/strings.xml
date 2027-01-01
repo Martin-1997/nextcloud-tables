@@ -192,4 +192,23 @@
     <string name="add_table_to_favorites">Add to favorites</string>
     <string name="unarchive_table">Unarchive table</string>
     <string name="archive_table">Archive table</string>
+    <string name="simple_yes">Yes</string>
+    <string name="simple_no">No</string>
+    <string name="format_percent">%1$d %%</string>
+    <string name="format_stars">%1$d / 5</string>
+    <plurals name="conflicts">
+        <item quantity="one">%1$d change needs your decision</item>
+        <item quantity="other">%1$d changes need your decision</item>
+    </plurals>
+    <string name="conflict_resolve">Resolve</string>
+    <string name="conflict_cell_title">Changed in two places</string>
+    <string name="conflict_cell_message">“%1$s” in row “%2$s” has been changed on this device and on the server.\n\nOn this device:\n%3$s\n\nOn the server:\n%4$s</string>
+    <string name="conflict_keep_mine">Keep mine</string>
+    <string name="conflict_use_server">Use server</string>
+    <string name="conflict_later">Decide later</string>
+    <string name="conflict_row_deleted_title">Row deleted on the server</string>
+    <string name="conflict_row_deleted_message">You edited the row “%1$s”, but it has been deleted on the server.</string>
+    <string name="conflict_restore_row">Create again</string>
+    <string name="conflict_empty_value">(empty)</string>
+    <string name="conflict_all_resolved">All changes resolved</string>
 </resources>

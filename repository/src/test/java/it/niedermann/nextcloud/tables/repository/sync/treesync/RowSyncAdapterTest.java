@@ -86,7 +86,7 @@ public class RowSyncAdapterTest {
         db = Room.inMemoryDatabaseBuilder(context, TablesDatabase.class).allowMainThreadQueries().build();
         rowStore = new RowStore(db);
         server = new FakeServer(context);
-        adapter = new RowSyncAdapter(context, db, server);
+        adapter = new RowSyncAdapter(new SyncEnvironment(context, db, server), null);
 
         account = new Account();
         account.setAccountName("alice@localhost");

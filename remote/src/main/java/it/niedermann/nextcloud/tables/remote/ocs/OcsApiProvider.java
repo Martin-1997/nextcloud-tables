@@ -25,9 +25,15 @@ public class OcsApiProvider<T> extends ApiProvider<T> {
     public OcsApiProvider(@NonNull Context context,
                           @NonNull Account account,
                           @NonNull Class<T> clazz) throws NextcloudFilesAppAccountNotFoundException {
-        this(context, account, clazz, new GsonBuilder()
-                .registerTypeAdapter(ListTypeAdapters.AUTOCOMPLETE_SOURCE.typeToken, new OcsAutocompleteSourceListAdapter()));
+        this(context, account, clazz, createGsonBuilder());
 //                .registerTypeAdapter(OcsAutocompleteResult.OcsAutocompleteSource[].class, new OcsAutocompleteSourceAdapter()));
+    }
+
+    /// @return configuration to serialize and deserialize everything that belongs to this API
+    @NonNull
+    public static GsonBuilder createGsonBuilder() {
+        return new GsonBuilder()
+                .registerTypeAdapter(ListTypeAdapters.AUTOCOMPLETE_SOURCE.typeToken, new OcsAutocompleteSourceListAdapter());
     }
 
     private OcsApiProvider(@NonNull Context context,

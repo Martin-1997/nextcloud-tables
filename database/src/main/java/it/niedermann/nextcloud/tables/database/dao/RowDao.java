@@ -24,7 +24,7 @@ public interface RowDao extends GenericDao<Row> {
     void delete(long id);
 
     @Query("""
-            SELECT t.*
+            SELECT DISTINCT t.*
             FROM `Table` t
             INNER JOIN `Row` r
             ON t.id = r.tableId
@@ -37,7 +37,7 @@ public interface RowDao extends GenericDao<Row> {
     List<Table> getUnchangedTablesHavingLocallyCreatedRows(long accountId);
 
     @Query("""
-            SELECT t.*
+            SELECT DISTINCT t.*
             FROM `Table` t
             INNER JOIN `Row` r
             ON t.id = r.tableId
@@ -50,7 +50,7 @@ public interface RowDao extends GenericDao<Row> {
     List<Table> getUnchangedTablesHavingLocallyEditedRowsOrChangedOrDeletedData(long accountId);
 
     @Query("""
-            SELECT t.*
+            SELECT DISTINCT t.*
             FROM `Table` t
             INNER JOIN `Row` r
             ON t.id = r.tableId

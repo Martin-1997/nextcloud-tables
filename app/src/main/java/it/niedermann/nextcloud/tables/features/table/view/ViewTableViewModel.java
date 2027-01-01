@@ -22,8 +22,10 @@ import java.util.concurrent.CompletableFuture;
 import it.niedermann.android.reactivelivedata.ReactiveLiveData;
 import it.niedermann.nextcloud.tables.database.entity.Account;
 import it.niedermann.nextcloud.tables.database.entity.Column;
+import it.niedermann.nextcloud.tables.database.entity.LocalChange;
 import it.niedermann.nextcloud.tables.database.entity.Row;
 import it.niedermann.nextcloud.tables.database.entity.Table;
+import it.niedermann.nextcloud.tables.database.model.FullColumn;
 import it.niedermann.nextcloud.tables.database.model.FullData;
 import it.niedermann.nextcloud.tables.database.model.FullTable;
 import it.niedermann.nextcloud.tables.repository.AccountRepository;
@@ -114,6 +116,43 @@ public class ViewTableViewModel extends AndroidViewModel {
     @NonNull
     public CompletableFuture<Void> deleteColumn(@NonNull Table table, @NonNull Column column) {
         return tablesRepository.deleteColumn(table, column);
+    }
+
+    /// @return changes in the current table the user has to decide about
+    @NonNull
+    public LiveData<List<LocalChange>> getUnresolvedChanges() {
+        return new ReactiveLiveData<>(getCurrentAccount$())
+                .flatMap(account -> account == null || account.getCurrentTable() == null
+                        ? new MutableLiveData<>(null)
+                        : tablesRepository.getNotDeletedTable$(account.getCurrentTable()))
+                .flatMap(table -> table == null
+                        ? new MutableLiveData<>(Collections.emptyList())
+                        : tablesRepository.getUnresolvedChanges$(table));
+    }
+
+    @NonNull
+    public CompletableFuture<Optional<TablesRepository.ChangeDetails>> getChangeDetails(@NonNull Account account, @NonNull LocalChange change) {
+        return tablesRepository.getChangeDetails(account, change);
+    }
+
+    @NonNull
+    public CompletableFuture<Void> keepLocalValue(@NonNull Account account, @NonNull LocalChange change, @NonNull FullColumn column) {
+        return tablesRepository.keepLocalValue(account, change, column);
+    }
+
+    @NonNull
+    public CompletableFuture<Void> useServerValue(@NonNull Account account, @NonNull LocalChange change, @NonNull FullColumn column) {
+        return tablesRepository.useServerValue(account, change, column);
+    }
+
+    @NonNull
+    public CompletableFuture<Void> restoreRowDeletedOnServer(@NonNull Account account, long rowId) {
+        return tablesRepository.restoreRowDeletedOnServer(account, rowId);
+    }
+
+    @NonNull
+    public CompletableFuture<Void> discardRowDeletedOnServer(long rowId) {
+        return tablesRepository.discardRowDeletedOnServer(rowId);
     }
 
     /// @return a two dimensional grid of `FullData`, the outer `List` are the `FullRows`,

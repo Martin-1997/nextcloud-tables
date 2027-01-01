@@ -14,7 +14,6 @@ import java.time.format.DateTimeFormatterBuilder;
 import java.time.format.SignStyle;
 import java.util.List;
 
-import it.niedermann.nextcloud.tables.remote.shared.model.RemoteDto;
 import it.niedermann.nextcloud.tables.remote.tablesV1.model.ColumnRequestV1Dto;
 import it.niedermann.nextcloud.tables.remote.tablesV1.model.FetchRowResponseV1Dto;
 import it.niedermann.nextcloud.tables.remote.tablesV1.model.UpdateColumnResponseV1Dto;
@@ -78,7 +77,7 @@ public interface TablesV1API {
      * @since 0.4.0
      */
     @DELETE("columns/{columnRemoteId}")
-    Call<RemoteDto> deleteColumn(@Path("columnRemoteId") long columnId);
+    Call<UpdateColumnResponseV1Dto> deleteColumn(@Path("columnRemoteId") long columnId);
 
 
     /**
@@ -99,13 +98,12 @@ public interface TablesV1API {
      * @since 0.4.0
      */
     @PUT("rows/{rowId}")
-    Call<UpdateRowResponseV1Dto> updateRow(@Path("rowId")
-                                           @Query("id") long rowId,
+    Call<UpdateRowResponseV1Dto> updateRow(@Path("rowId") long rowId,
                                            @Body @NonNull UpdateRowRequestV1Dto payload);
 
     /**
      * @since 0.4.0
      */
     @DELETE("rows/{rowId}")
-    Call<?> deleteRow(@Path("rowId") long rowId);
+    Call<FetchRowResponseV1Dto> deleteRow(@Path("rowId") long rowId);
 }

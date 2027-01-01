@@ -10,12 +10,10 @@ import static java.util.stream.Collectors.toMap;
 
 import com.google.gson.JsonElement;
 
-import android.content.Context;
 import android.util.Pair;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.annotation.VisibleForTesting;
 
 import java.util.Collection;
 import java.util.Collections;
@@ -28,14 +26,12 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-import it.niedermann.nextcloud.tables.database.TablesDatabase;
 import it.niedermann.nextcloud.tables.database.entity.Account;
 import it.niedermann.nextcloud.tables.database.entity.Row;
 import it.niedermann.nextcloud.tables.database.entity.SelectionOption;
 import it.niedermann.nextcloud.tables.database.entity.Table;
 import it.niedermann.nextcloud.tables.database.model.FullColumn;
 import it.niedermann.nextcloud.tables.database.model.TablesVersion;
-import it.niedermann.nextcloud.tables.remote.RequestHelper;
 import it.niedermann.nextcloud.tables.remote.tablesV1.TablesV1API;
 import it.niedermann.nextcloud.tables.remote.tablesV1.model.FetchRowResponseV1Dto;
 import it.niedermann.nextcloud.tables.remote.tablesV1.model.UpdateRowRequestV1Dto;
@@ -54,30 +50,20 @@ class RowSyncAdapter extends AbstractSyncAdapter<Table> {
     private final CreateRowResponseV2Mapper createRowV2Mapper;
     private final RowStore rowStore;
 
-    protected RowSyncAdapter(@NonNull Context context,
+    protected RowSyncAdapter(@NonNull SyncEnvironment environment,
                              @Nullable SyncStatusReporter reporter) {
-        this(context, reporter,
+        this(environment, reporter,
                 new FetchAndPutRowV1Mapper(),
                 new CreateRowResponseV2Mapper());
     }
 
-    private RowSyncAdapter(@NonNull Context context,
+    private RowSyncAdapter(@NonNull SyncEnvironment environment,
                            @Nullable SyncStatusReporter reporter,
                            @NonNull FetchAndPutRowV1Mapper fetchRowV1Mapper,
                            @NonNull CreateRowResponseV2Mapper createRowV2Mapper) {
-        super(context, reporter);
+        super(environment, reporter);
         this.fetchRowV1Mapper = fetchRowV1Mapper;
         this.createRowV2Mapper = createRowV2Mapper;
-        this.rowStore = new RowStore(db);
-    }
-
-    @VisibleForTesting
-    RowSyncAdapter(@NonNull Context context,
-                   @NonNull TablesDatabase db,
-                   @NonNull RequestHelper requestHelper) {
-        super(context, null, db, requestHelper);
-        this.fetchRowV1Mapper = new FetchAndPutRowV1Mapper();
-        this.createRowV2Mapper = new CreateRowResponseV2Mapper();
         this.rowStore = new RowStore(db);
     }
 
@@ -244,21 +230,38 @@ class RowSyncAdapter extends AbstractSyncAdapter<Table> {
                                     return runAsync(() -> db.getRowDao().delete(row), db.getSyncWriteExecutor());
 
                                 } else {
-                                    return requestHelper.executeTablesV1Request(account, api -> api.deleteRow(row.getRemoteId()))
-                                            .thenComposeAsync(response -> {
-                                                logger.info(() -> "------ → HTTP " + response.code());
-                                                if (response.isSuccessful()) {
-                                                    return runAsync(() -> db.getRowDao().delete(row), db.getSyncWriteExecutor());
-                                                } else {
-                                                    serverErrorHandler.responseToException(response, "Could not delete row " + row.getRemoteId(), false).ifPresent(this::throwError);
-                                                    return completedFuture(null);
-                                                }
-                                            });
+                                    return deleteRemote(account, row);
                                 }
                             });
                 }, workExecutor)
                 .thenApplyAsync(completableFutures -> completableFutures.toArray(CompletableFuture[]::new), workExecutor)
                 .thenComposeAsync(CompletableFuture::allOf, workExecutor);
+    }
+
+    @NonNull
+    private CompletableFuture<Void> deleteRemote(@NonNull Account account, @NonNull Row row) {
+        final long remoteId = requireNonNull(row.getRemoteId());
+
+        return requestHelper.executeTablesV1Request(account, api -> api.deleteRow(remoteId))
+                .thenComposeAsync(response -> {
+                    logger.info(() -> "------ → HTTP " + response.code());
+
+                    if (response.isSuccessful()) {
+                        return completedFuture(Optional.<Exception>empty());
+                    }
+
+                    final var exception = serverErrorHandler.responseToException(response, "Could not delete row " + remoteId, false);
+
+                    // The server responds with a generic HTTP 500 if the row has already been deleted by someone else
+                    return requestHelper.executeTablesV1Request(account, api -> api.getRow(remoteId))
+                            .thenApplyAsync(rowResponse -> rowResponse.code() == HTTP_NOT_FOUND
+                                    ? Optional.<Exception>empty()
+                                    : exception, workExecutor);
+                }, workExecutor)
+                .thenAcceptAsync(exception -> {
+                    exception.ifPresent(this::throwError);
+                    db.getRowDao().delete(row);
+                }, db.getSyncWriteExecutor());
     }
 
     @NonNull
