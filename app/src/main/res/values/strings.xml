@@ -211,4 +211,5 @@
     <string name="conflict_restore_row">Create again</string>
     <string name="conflict_empty_value">(empty)</string>
     <string name="conflict_all_resolved">All changes resolved</string>
+    <string name="remove_item">Remove %1$s</string>
 </resources>

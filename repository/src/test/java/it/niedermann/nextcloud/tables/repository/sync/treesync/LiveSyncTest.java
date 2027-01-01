@@ -18,6 +18,8 @@ import org.robolectric.RuntimeEnvironment;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import it.niedermann.nextcloud.tables.database.DBStatus;
 import it.niedermann.nextcloud.tables.database.TablesDatabase;
@@ -25,8 +27,12 @@ import it.niedermann.nextcloud.tables.database.entity.Account;
 import it.niedermann.nextcloud.tables.database.entity.Column;
 import it.niedermann.nextcloud.tables.database.entity.Row;
 import it.niedermann.nextcloud.tables.database.entity.Table;
+import it.niedermann.nextcloud.tables.database.entity.UserGroup;
+import it.niedermann.nextcloud.tables.database.entity.attributes.UserGroupAttributes;
 import it.niedermann.nextcloud.tables.database.model.EDataType;
+import it.niedermann.nextcloud.tables.database.model.EUserGroupType;
 import it.niedermann.nextcloud.tables.database.model.FullData;
+import it.niedermann.nextcloud.tables.remote.ocs.model.OcsAutocompleteResult;
 import it.niedermann.nextcloud.tables.repository.sync.changes.RowStore;
 
 /// Two devices of the same user synchronize with a real server.
@@ -175,18 +181,74 @@ public class LiveSyncTest {
         assertTrue(tablet.db.getRowDao().getIdsOfPushedRows(tablet.table().getId()).isEmpty());
     }
 
+    /// Requires the Teams app and a group called `admin`
+    @Test
+    public void synchronizesUsersGroupsAndTeams() throws Exception {
+        phone.addUserGroupColumn("U");
+        phone.sync();
+        phone.createRow("a", "b");
+        phone.sync();
+
+        final var user = System.getenv("TABLES_LIVE_TEST_USER");
+        final var teams = phone.server.ocs.searchUser(null, "Design team", List.of(OcsAutocompleteResult.OcsAutocompleteSource.TEAMS.shareType), null, null, 10)
+                .execute().body().ocs().data();
+        assertFalse("There is a team called Design team", teams.isEmpty());
+        assertEquals(OcsAutocompleteResult.OcsAutocompleteSource.TEAMS, teams.get(0).source());
+
+        final var column = phone.column("U").getColumn();
+        final var fullData = new FullData(EDataType.USERGROUP);
+        fullData.getData().setColumnId(column.getId());
+        fullData.getData().setRemoteColumnId(column.getRemoteId());
+        final var userGroups = List.of(
+                new UserGroup(user, user, EUserGroupType.USER),
+                new UserGroup("admin", "admin", EUserGroupType.GROUP),
+                new UserGroup(teams.get(0).id(), teams.get(0).label(), EUserGroupType.TEAM));
+        userGroups.forEach(userGroup -> userGroup.setAccountId(phone.accountId));
+        fullData.setUserGroups(userGroups);
+        phone.rowStore.saveLocalEdits(phone.row(), List.of(fullData), phone.account().getTablesVersion());
+        phone.sync();
+        tablet.sync();
+
+        for (final var device : List.of(phone, tablet)) {
+            final var synchronizedUserGroups = device.db.getDataDao().getColumnIdAndFullData(device.row().getId())
+                    .get(device.column("U").getColumn().getId()).getUserGroups();
+            assertEquals(
+                    Set.of(user + EUserGroupType.USER, "admin" + EUserGroupType.GROUP, "Design team" + EUserGroupType.TEAM),
+                    synchronizedUserGroups.stream().map(userGroup -> userGroup.getDisplayName() + userGroup.getType()).collect(Collectors.toSet()));
+        }
+    }
+
+    @Test
+    public void renamingUserGroupColumnKeepsItsSettings() throws Exception {
+        phone.addUserGroupColumn("U");
+        phone.sync();
+
+        final var column = phone.column("U").getColumn();
+        column.setTitle("Renamed");
+        column.setStatus(DBStatus.LOCAL_EDITED);
+        phone.db.getColumnDao().update(column);
+        phone.sync();
+        tablet.sync();
+
+        for (final var device : List.of(phone, tablet)) {
+            assertEquals(new UserGroupAttributes(true, true, true, true, true), device.column("Renamed").getColumn().getUserGroupAttributes());
+        }
+    }
+
     private class Device {
 
         private final TablesDatabase db = Room.inMemoryDatabaseBuilder(RuntimeEnvironment.getApplication(), TablesDatabase.class).allowMainThreadQueries().build();
         private final RowStore rowStore = new RowStore(db);
         private final AccountSyncAdapter adapter;
+        private final LiveRequestHelper server;
         private final long accountId;
 
         private Device() {
             final var user = System.getenv("TABLES_LIVE_TEST_USER");
             final var url = System.getenv("TABLES_LIVE_TEST_URL");
             final var context = RuntimeEnvironment.getApplication();
-            adapter = new AccountSyncAdapter(new SyncEnvironment(context, db, new LiveRequestHelper(context, url, user, System.getenv("TABLES_LIVE_TEST_PASSWORD"))), null);
+            server = new LiveRequestHelper(context, url, user, System.getenv("TABLES_LIVE_TEST_PASSWORD"));
+            adapter = new AccountSyncAdapter(new SyncEnvironment(context, db, server), null);
 
             final var account = new Account();
             account.setAccountName(user);
@@ -218,13 +280,22 @@ public class LiveSyncTest {
             }
         }
 
+        private void addUserGroupColumn(@NonNull String title) {
+            addColumn(title, EDataType.USERGROUP, new UserGroupAttributes(true, true, true, true, true));
+        }
+
         private void addColumn(@NonNull String title, @NonNull EDataType dataType) {
+            addColumn(title, dataType, new UserGroupAttributes());
+        }
+
+        private void addColumn(@NonNull String title, @NonNull EDataType dataType, @NonNull UserGroupAttributes attributes) {
             final var column = new Column();
             column.setAccountId(accountId);
             column.setTableId(table().getId());
             column.setTitle(title);
             column.setDescription("");
             column.setDataType(dataType);
+            column.setUserGroupAttributes(attributes);
             column.setStatus(DBStatus.LOCAL_EDITED);
             db.getColumnDao().insert(column);
         }

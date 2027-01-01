@@ -2,21 +2,26 @@ package it.niedermann.nextcloud.tables.remote.tablesV2.model.columns;
 
 import androidx.annotation.NonNull;
 
+import com.google.gson.annotations.JsonAdapter;
+
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
+import it.niedermann.nextcloud.tables.remote.tablesV2.adapter.UserGroupV2ListAdapter;
 import it.niedermann.nextcloud.tables.remote.tablesV2.model.ColumnV2Dto;
 import it.niedermann.nextcloud.tables.remote.tablesV2.model.UserGroupV2Dto;
 
 public class CreateUserGroupColumnV2Dto extends CreateColumnV2Dto {
 
+    @JsonAdapter(UserGroupV2ListAdapter.class)
     private final List<UserGroupV2Dto> usergroupDefault;
     private final boolean usergroupMultipleItems;
     private final boolean usergroupSelectUsers;
     private final boolean usergroupSelectGroups;
     private final boolean usergroupSelectTeams;
+    private final boolean showUserStatus;
 
     public CreateUserGroupColumnV2Dto(long tableRemoteId, @NonNull ColumnV2Dto dto) {
         super(tableRemoteId, dto);
@@ -25,6 +30,7 @@ public class CreateUserGroupColumnV2Dto extends CreateColumnV2Dto {
         this.usergroupSelectUsers = Boolean.TRUE.equals(dto.usergroupSelectUsers());
         this.usergroupSelectGroups = Boolean.TRUE.equals(dto.usergroupSelectGroups());
         this.usergroupSelectTeams = Boolean.TRUE.equals(dto.usergroupSelectTeams());
+        this.showUserStatus = Boolean.TRUE.equals(dto.showUserStatus());
     }
 
     public List<UserGroupV2Dto> getUsergroupDefault() {
@@ -47,16 +53,20 @@ public class CreateUserGroupColumnV2Dto extends CreateColumnV2Dto {
         return usergroupSelectTeams;
     }
 
+    public boolean isShowUserStatus() {
+        return showUserStatus;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (o == null || getClass() != o.getClass()) return false;
         if (!super.equals(o)) return false;
         CreateUserGroupColumnV2Dto that = (CreateUserGroupColumnV2Dto) o;
-        return usergroupMultipleItems == that.usergroupMultipleItems && usergroupSelectUsers == that.usergroupSelectUsers && usergroupSelectGroups == that.usergroupSelectGroups && usergroupSelectTeams == that.usergroupSelectTeams && Objects.equals(usergroupDefault, that.usergroupDefault);
+        return usergroupMultipleItems == that.usergroupMultipleItems && usergroupSelectUsers == that.usergroupSelectUsers && usergroupSelectGroups == that.usergroupSelectGroups && usergroupSelectTeams == that.usergroupSelectTeams && showUserStatus == that.showUserStatus && Objects.equals(usergroupDefault, that.usergroupDefault);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(super.hashCode(), usergroupDefault, usergroupMultipleItems, usergroupSelectUsers, usergroupSelectGroups, usergroupSelectTeams);
+        return Objects.hash(super.hashCode(), usergroupDefault, usergroupMultipleItems, usergroupSelectUsers, usergroupSelectGroups, usergroupSelectTeams, showUserStatus);
     }
 }

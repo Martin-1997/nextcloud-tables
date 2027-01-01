@@ -35,8 +35,7 @@ public class UserGroupDataV1Mapper extends DataV1Mapper {
                     final var jsonObject = new JsonObject();
                     jsonObject.addProperty("id", userGroup.getRemoteId());
                     jsonObject.addProperty("type", userGroup.getType().getRemoteType());
-                    // TODO
-                    // jsonObject.addProperty("displayName", userGroup.getType().getRemoteId());
+                    // The server determines the display name on its own
                     return jsonObject;
                 }))
                 .map(stream -> stream.map(JsonElement.class::cast))
@@ -77,8 +76,10 @@ public class UserGroupDataV1Mapper extends DataV1Mapper {
         entity.setAccountId(accountId);
         entity.setRemoteId(userGroup.get("id").getAsString());
         entity.setType(EUserGroupType.findByRemoteId(userGroup.get("type").getAsInt()));
-        // TODO
-        // entity.setDisplayName(userGroup.get("displayName").getAsString());
+        Optional.ofNullable(userGroup.get("displayName"))
+                .filter(JsonElement::isJsonPrimitive)
+                .map(JsonElement::getAsString)
+                .ifPresent(entity::setDisplayName);
         return entity;
     }
 }

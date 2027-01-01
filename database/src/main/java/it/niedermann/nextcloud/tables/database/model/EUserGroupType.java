@@ -4,7 +4,8 @@ public enum EUserGroupType {
     UNKNOWN(-1),
     USER(0),
     GROUP(1),
-    TEAM(7),
+    /// Differs from the share type `7` which is used by the sharing and autocomplete API
+    TEAM(2),
     ;
 
     private final int remoteType;

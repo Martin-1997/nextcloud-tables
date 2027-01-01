@@ -12,13 +12,11 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
 import java.util.Locale;
-import java.util.Objects;
 import java.util.Optional;
 
 import it.niedermann.nextcloud.tables.R;
 import it.niedermann.nextcloud.tables.database.entity.Column;
 import it.niedermann.nextcloud.tables.database.entity.SelectionOption;
-import it.niedermann.nextcloud.tables.database.entity.UserGroup;
 import it.niedermann.nextcloud.tables.database.model.FullData;
 import it.niedermann.nextcloud.tables.database.model.LinkValueWithProviderId;
 
@@ -76,8 +74,7 @@ public class CellValueFormatter {
                     ? null
                     : context.getString(R.string.format_stars, value.getDoubleValue().intValue());
             case USERGROUP -> fullData.getUserGroups().stream()
-                    .map(this::formatUserGroup)
-                    .filter(Objects::nonNull)
+                    .map(UserGroupUtil::getLabel)
                     .collect(joining(", "));
         }).filter(not(String::isBlank));
     }
@@ -89,12 +86,5 @@ public class CellValueFormatter {
         return Optional.ofNullable(attributes.numberPrefix()).orElse("")
                 + String.format(Locale.getDefault(), "%." + decimals + "f", value)
                 + Optional.ofNullable(attributes.numberSuffix()).orElse("");
-    }
-
-    @Nullable
-    private String formatUserGroup(@NonNull UserGroup userGroup) {
-        return Optional.ofNullable(userGroup.getDisplayName())
-                .filter(not(String::isBlank))
-                .orElse(userGroup.getRemoteId());
     }
 }

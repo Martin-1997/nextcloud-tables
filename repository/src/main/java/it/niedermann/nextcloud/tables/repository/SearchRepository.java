@@ -88,8 +88,13 @@ public class SearchRepository extends AbstractRepository {
         if (userGroupAttributes.usergroupSelectGroups()) {
             sources.add(OcsAutocompleteResult.OcsAutocompleteSource.GROUPS);
         }
-        if (userGroupAttributes.usergroupSelectGroups()) {
+        if (userGroupAttributes.usergroupSelectTeams()) {
             sources.add(OcsAutocompleteResult.OcsAutocompleteSource.TEAMS);
+        }
+
+        if (sources.isEmpty()) {
+            // Without a type, the server would fall back to search for users
+            return CompletableFuture.completedFuture(Collections.emptyList());
         }
 
         return requestHelper.executeOcsRequest(account, api -> api.searchUser(
