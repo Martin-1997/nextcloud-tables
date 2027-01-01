@@ -39,7 +39,7 @@ public record ActivityTarget(
     }
 
     /// Activities of a table include the ones of its rows and columns but not the ones of its views
-    boolean matches(@NonNull OcsActivity activity) {
+    public boolean matches(@NonNull OcsActivity activity) {
         return switch (type) {
             case TABLE -> hasId(activity, "table") && activity.getParameterId("view").isEmpty();
             case VIEW -> hasId(activity, "view");
