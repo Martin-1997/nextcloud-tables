@@ -107,6 +107,16 @@ public interface TableDao extends GenericDao<Table> {
     LiveData<List<Table>> getNotDeletedTables$(long accountId, boolean favorite, boolean archived);
 
     @Query("""
+            SELECT t.*
+            FROM `Table` t
+            WHERE t.accountId = :accountId
+            AND t.viewOnly = 0
+            AND t.status IS NOT 'LOCAL_DELETED'
+            ORDER by t.title COLLATE NOCASE
+            """)
+    LiveData<List<Table>> getNotDeletedTables$(long accountId);
+
+    @Query("""
             SELECT t.remoteId, t.id
             FROM `Table` t
             WHERE t.accountId = :accountId

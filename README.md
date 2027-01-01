@@ -11,11 +11,6 @@ An Android client for the [Nextcloud Tables App](https://github.com/nextcloud/ta
 
 This app is still under heavy development and not yet ready to be used in a production environment. Data loss may be possible. Use at your own risc!
 
-## ⛔ Limitations
-
-- Sorting, filtering and sharing a table is not yet possible
-- Views & applications are not yet supported
-
 ## ▶️ Access
 
 [![Latest Release](https://img.shields.io/github/v/tag/stefan-niedermann/nextcloud-tables?label=latest+release&sort=semver)](https://github.com/stefan-niedermann/nextcloud-tables/releases)
@@ -45,7 +40,12 @@ height="80">](https://liberapay.com/stefan-niedermann/donate)
 * Works offline 🔌
 * View tables, columns and rows 👀
 * Add and edit rows 📝
-* Manage columns (except single selections and usergroups) 📋
+* Manage columns 📋
+* Search, filter and sort 🔎
+* Views, including tiles and gallery 🖼️
+* Applications 🚀
+* Share with users, groups, teams and public links 🤝
+* Import and export files 📦
 * Dark mode 🌙
 * Translated in many languages 🌎
 

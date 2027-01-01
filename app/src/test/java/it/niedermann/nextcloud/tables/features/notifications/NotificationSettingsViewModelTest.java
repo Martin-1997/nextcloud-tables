@@ -28,7 +28,7 @@ import it.niedermann.nextcloud.tables.repository.share.ShareTarget;
 @Config(application = Application.class)
 public class NotificationSettingsViewModelTest {
 
-    private static final ShareTarget TARGET = new ShareTarget(5, false, "Tasks");
+    private static final ShareTarget TARGET = new ShareTarget(5, ShareTarget.Type.TABLE, "Tasks");
 
     private final Account account = new Account();
     private final NotificationRepository repository = mock(NotificationRepository.class);

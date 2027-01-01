@@ -21,6 +21,12 @@
         android:title="@string/scheme_create_table"
         app:showAsAction="never" />
     <item
+        android:id="@+id/create_application"
+        android:icon="@drawable/application_icon_apps"
+        android:orderInCategory="18"
+        android:title="@string/create_application"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/preferences"
         android:icon="@drawable/ic_baseline_settings_24"
         android:orderInCategory="20"

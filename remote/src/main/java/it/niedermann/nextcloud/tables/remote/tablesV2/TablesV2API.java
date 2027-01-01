@@ -7,6 +7,10 @@ import static java.time.temporal.ChronoField.MINUTE_OF_HOUR;
 import static java.time.temporal.ChronoField.MONTH_OF_YEAR;
 import static java.time.temporal.ChronoField.YEAR;
 
+import it.niedermann.nextcloud.tables.remote.tablesV2.model.ContextIdV2Dto;
+import it.niedermann.nextcloud.tables.remote.tablesV2.model.ContextRequestV2Dto;
+import it.niedermann.nextcloud.tables.remote.tablesV2.model.ContextV2Dto;
+import it.niedermann.nextcloud.tables.remote.tablesV2.model.TransferContextRequestV2Dto;
 import it.niedermann.nextcloud.tables.remote.tablesV2.model.CreateLinkShareRequestV2Dto;
 import it.niedermann.nextcloud.tables.remote.tablesV2.model.InitV2Dto;
 import android.util.Range;
@@ -289,4 +293,36 @@ public interface TablesV2API {
     @POST("config/{key}?format=json")
     Call<OcsResponse<JsonElement>> setConfig(@Path("key") @NonNull String key,
                                              @Body @NonNull SetConfigRequestV2Dto value);
+
+    /// Applications are called contexts in the API
+    ///
+    /// @since 0.8.0
+    @GET("contexts?format=json")
+    Call<OcsResponse<List<ContextV2Dto>>> getContexts();
+
+    /// @since 0.8.0
+    @GET("contexts/{contextId}?format=json")
+    Call<OcsResponse<ContextV2Dto>> getContext(@Path("contextId") long contextId);
+
+    /// @since 0.8.0
+    @POST("contexts?format=json")
+    Call<OcsResponse<ContextIdV2Dto>> createContext(@Body @NonNull ContextRequestV2Dto context);
+
+    /// Replaces all tables and views of the application
+    ///
+    /// @since 0.8.0
+    @PUT("contexts/{contextId}?format=json")
+    Call<OcsResponse<ContextIdV2Dto>> updateContext(@Path("contextId") long contextId,
+                                                    @Body @NonNull ContextRequestV2Dto context);
+
+    /// Keeps the tables and views
+    ///
+    /// @since 0.8.0
+    @DELETE("contexts/{contextId}?format=json")
+    Call<OcsResponse<ContextIdV2Dto>> deleteContext(@Path("contextId") long contextId);
+
+    /// @since 0.8.0
+    @PUT("contexts/{contextId}/transfer?format=json")
+    Call<OcsResponse<ContextIdV2Dto>> transferContext(@Path("contextId") long contextId,
+                                                      @Body @NonNull TransferContextRequestV2Dto newOwner);
 }

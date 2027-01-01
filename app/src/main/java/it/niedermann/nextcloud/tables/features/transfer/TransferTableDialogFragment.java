@@ -61,13 +61,13 @@ public class TransferTableDialogFragment extends DialogFragment {
 
     private void confirm(@NonNull OcsAutocompleteResult newOwner) {
         if (newOwner.id().equals(account.getUserName())) {
-            Toast.makeText(requireContext(), R.string.transfer_table_already_owner, Toast.LENGTH_SHORT).show();
+            Toast.makeText(requireContext(), table.isApplication() ? R.string.transfer_application_already_owner : R.string.transfer_table_already_owner, Toast.LENGTH_SHORT).show();
             return;
         }
 
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(getString(R.string.transfer_item, table.title()))
-                .setMessage(getString(R.string.transfer_table_message, newOwner.label()))
+                .setMessage(getString(table.isApplication() ? R.string.transfer_application_message : R.string.transfer_table_message, newOwner.label()))
                 .setPositiveButton(R.string.transfer_table, (dialog, which) -> transfer(newOwner))
                 .setNeutralButton(android.R.string.cancel, null)
                 .show();
@@ -75,7 +75,7 @@ public class TransferTableDialogFragment extends DialogFragment {
 
     private void transfer(@NonNull OcsAutocompleteResult newOwner) {
         final var context = requireContext().getApplicationContext();
-        viewModel.transfer(account, table.remoteId(), newOwner.id()).whenCompleteAsync((result, exception) -> {
+        viewModel.transfer(account, table, newOwner.id()).whenCompleteAsync((result, exception) -> {
             if (exception == null) {
                 Toast.makeText(context, context.getString(R.string.transfer_table_done, newOwner.label()), Toast.LENGTH_LONG).show();
             }

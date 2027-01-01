@@ -39,7 +39,7 @@ import it.niedermann.nextcloud.tables.repository.share.Share;
 import it.niedermann.nextcloud.tables.repository.share.SharePermission;
 import it.niedermann.nextcloud.tables.repository.share.ShareTarget;
 
-/// Displays and changes who has access to a table or view
+/// Displays and changes who has access to a table, view or application
 public class ManageSharesActivity extends AppCompatActivity implements SharesAdapter.Listener {
 
     private static final String KEY_ACCOUNT = "account";
@@ -72,6 +72,8 @@ public class ManageSharesActivity extends AppCompatActivity implements SharesAda
         binding.receiver.addView(new ShareReceiverEditor(account, this,
                 (account, column, term) -> viewModel.searchReceivers(account, term),
                 receiver -> showException(viewModel.createShare(account, target, receiver))));
+        // There are no public links for applications
+        binding.createLink.setVisibility(target.isApplication() ? View.GONE : View.VISIBLE);
         binding.createLink.setOnClickListener(v -> createLink());
 
         viewModel.getShares().observe(this, this::setShares);
@@ -101,6 +103,11 @@ public class ManageSharesActivity extends AppCompatActivity implements SharesAda
 
     @Override
     public void onEditPermissions(@NonNull Share share) {
+        if (target.isApplication()) {
+            // Chosen for each table and view of the application
+            return;
+        }
+
         final var permissions = share.type().getSupportedPermissions();
         final var labels = permissions.stream().map(permission -> getString(ShareFormatter.getLabel(permission))).toArray(String[]::new);
         final var selected = EnumSet.noneOf(SharePermission.class);

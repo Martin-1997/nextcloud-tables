@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <group android:id="@+id/owner_actions">
+        <item
+            android:id="@+id/edit_application"
+            android:icon="@drawable/baseline_edit_24"
+            android:title="@string/edit_application"
+            app:showAsAction="ifRoom" />
+        <item
+            android:id="@+id/share_application"
+            android:title="@string/share_application"
+            app:showAsAction="never" />
+        <item
+            android:id="@+id/transfer_application"
+            android:title="@string/transfer_table"
+            app:showAsAction="never" />
+        <item
+            android:id="@+id/delete_application"
+            android:title="@string/delete_application"
+            app:showAsAction="never" />
+    </group>
+</menu>

@@ -373,4 +373,22 @@
     <string name="scheme_removed_views">Views that will be deleted: %1$s</string>
     <string name="scheme_changed_properties">The title, emoji or description of the table will change. New title: %1$s</string>
     <string name="scheme_changed_arrangement">The order of the columns or the sorting will change.</string>
+    <string name="application">Application</string>
+    <string name="create_application">Create application</string>
+    <string name="edit_application">Edit application</string>
+    <string name="share_application">Share application</string>
+    <string name="delete_application">Delete application</string>
+    <string name="delete_application_message">The application \"%1$s\" will be deleted for everyone. Its tables and views are kept.</string>
+    <string name="application_icon">Icon</string>
+    <string name="application_items">Tables and views</string>
+    <string name="application_items_hint">Tap an entry to choose what others may do after you share the application. Drag entries to arrange them.</string>
+    <string name="application_add_item">Add table or view</string>
+    <string name="application_nothing_to_add">There is nothing to add. You can only use tables and views which you are allowed to manage.</string>
+    <string name="application_empty">This application contains no tables or views.</string>
+    <string name="application_permissions">Permissions when shared</string>
+    <string name="application_unknown_item">Not available</string>
+    <string name="application_type_table">Table</string>
+    <string name="application_type_view">View</string>
+    <string name="transfer_application_message">%1$s will become the owner of this application. You will lose access to it unless it is shared with you, and you can not undo this yourself.</string>
+    <string name="transfer_application_already_owner">You already own this application.</string>
 </resources>

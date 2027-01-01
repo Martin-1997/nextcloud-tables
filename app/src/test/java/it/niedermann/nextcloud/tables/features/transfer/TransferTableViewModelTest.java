@@ -31,10 +31,13 @@ import it.niedermann.nextcloud.tables.database.entity.Table;
 import it.niedermann.nextcloud.tables.features.main.TableContextPopupMenu;
 import it.niedermann.nextcloud.tables.repository.SearchRepository;
 import it.niedermann.nextcloud.tables.repository.ShareRepository;
+import it.niedermann.nextcloud.tables.repository.share.ShareTarget;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(application = Application.class)
 public class TransferTableViewModelTest {
+
+    private static final ShareTarget TABLE = new ShareTarget(5, ShareTarget.Type.TABLE, "Tasks");
 
     private final Account account = new Account();
     private final List<String> calls = new ArrayList<>();
@@ -46,13 +49,22 @@ public class TransferTableViewModelTest {
             calls.add("transfer");
             return CompletableFuture.completedFuture(null);
         });
-        createViewModel(CompletableFuture.completedFuture(null)).transfer(account, 5, "bob").join();
+        createViewModel(CompletableFuture.completedFuture(null)).transfer(account, TABLE, "bob").join();
         assertEquals(List.of("sync", "transfer", "sync"), calls);
     }
 
     @Test
+    public void transfersApplications() {
+        when(shareRepository.transferApplication(account, 5, "bob")).thenReturn(CompletableFuture.completedFuture(null));
+        final var application = new ShareTarget(5, ShareTarget.Type.APPLICATION, "Tasks");
+        createViewModel(CompletableFuture.completedFuture(null)).transfer(account, application, "bob").join();
+        verify(shareRepository).transferApplication(account, 5, "bob");
+        verify(shareRepository, never()).transferTable(any(), anyLong(), any());
+    }
+
+    @Test
     public void doesNotTransferIfLocalChangesCouldNotBeSent() {
-        final var result = createViewModel(CompletableFuture.failedFuture(new IllegalStateException())).transfer(account, 5, "bob");
+        final var result = createViewModel(CompletableFuture.failedFuture(new IllegalStateException())).transfer(account, TABLE, "bob");
         assertTrue(result.isCompletedExceptionally());
         verify(shareRepository, never()).transferTable(any(), anyLong(), any());
         assertEquals(List.of("sync"), calls);

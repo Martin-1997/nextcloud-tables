@@ -2,7 +2,7 @@ package it.niedermann.nextcloud.tables.remote.tablesV1.model;
 
 import androidx.annotation.NonNull;
 
-/// @param nodeType     `table` or `view`
+/// @param nodeType     `table`, `view` or `context`
 /// @param receiverType `user`, `group` or `circle`
 public record CreateShareRequestV1Dto(
         long nodeId,

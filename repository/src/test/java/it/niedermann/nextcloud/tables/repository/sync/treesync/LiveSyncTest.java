@@ -9,6 +9,7 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeNotNull;
 
 import it.niedermann.nextcloud.tables.repository.ActivityRepository;
+import it.niedermann.nextcloud.tables.repository.ApplicationRepository;
 import it.niedermann.nextcloud.tables.repository.ImportRepository;
 import it.niedermann.nextcloud.tables.repository.NotificationRepository;
 import it.niedermann.nextcloud.tables.repository.SchemeRepository;
@@ -29,6 +30,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.concurrent.CompletionException;
 import it.niedermann.nextcloud.tables.database.entity.SavedView;
+import it.niedermann.nextcloud.tables.database.entity.TablesApplication;
+import it.niedermann.nextcloud.tables.database.model.ApplicationNode;
 import it.niedermann.nextcloud.tables.database.model.FilterOperator;
 import it.niedermann.nextcloud.tables.database.model.FilterRule;
 import it.niedermann.nextcloud.tables.database.model.FullRow;
@@ -181,6 +184,81 @@ public class LiveSyncTest {
 
         repository.setEnabled(phone.account(), target, NotificationSetting.CONTENT, false).join();
         assertEquals(Set.of(NotificationSetting.ASSIGNED), repository.getSettings(phone.account(), target).join());
+    }
+
+    @Test
+    public void synchronizesApplications() {
+        final var otherUser = System.getenv("TABLES_LIVE_TEST_OTHER_USER");
+        assumeNotNull(otherUser);
+        final var context = RuntimeEnvironment.getApplication();
+        final var account = phone.account();
+        final var repository = new ApplicationRepository(context, phone.server);
+        final var shareRepository = new ShareRepository(context, phone.server);
+        phone.createView("In application", List.of(new ViewColumn(phone.column("A").getColumn().getRemoteId())),
+                new FilterRule(phone.column("A").getColumn().getRemoteId(), FilterOperator.IS_NOT_EMPTY, ""),
+                new SortRule(phone.column("A").getColumn().getRemoteId(), false));
+        phone.sync();
+        final var table = new ApplicationNode(phone.table().getRemoteId(), false, ApplicationNode.DEFAULT_PERMISSIONS);
+        final var view = new ApplicationNode(phone.view("In application").getRemoteId(), true, ApplicationNode.PERMISSION_READ);
+
+        final var draft = new TablesApplication();
+        draft.setName(tableTitle);
+        draft.setIconName("rocket");
+        draft.setDescription("Description");
+        draft.setNodes(List.of(table, view));
+        repository.save(account, draft).join();
+        phone.sync();
+        final var created = phone.application(tableTitle).orElseThrow();
+        assertEquals("rocket", created.getIconName());
+        assertEquals("Description", created.getDescription());
+        assertEquals(List.of(table, view), created.getNodes());
+        assertTrue(created.isOwnedBy(account));
+
+        // Keeps the local ID and the order
+        final var edited = new TablesApplication(created);
+        edited.setName(tableTitle + " edited");
+        edited.setNodes(List.of(view, table));
+        repository.save(account, edited).join();
+        phone.sync();
+        assertEquals(Optional.empty(), phone.application(tableTitle));
+        final var updated = phone.application(tableTitle + " edited").orElseThrow();
+        assertEquals(created.getId(), updated.getId());
+        assertEquals(List.of(view, table), updated.getNodes());
+
+        final var target = ShareTarget.of(updated);
+        assertEquals(List.of(), shareRepository.getShares(account, target).join());
+        shareRepository.createShare(account, target, ShareType.USER, otherUser).join();
+        final var shares = shareRepository.getShares(account, target).join();
+        assertEquals(List.of(otherUser), shares.stream().map(Share::receiver).toList());
+
+        final var bob = new Device(otherUser, System.getenv("TABLES_LIVE_TEST_OTHER_PASSWORD"));
+        try {
+            bob.sync();
+            final var shared = bob.application(tableTitle + " edited").orElseThrow();
+            assertFalse(shared.isOwnedBy(bob.account()));
+            assertEquals(List.of(view, table), shared.getNodes());
+            assertNotNull("Tables are accessible through the application", bob.table());
+            assertTrue(bob.table().hasCreatePermission());
+            assertFalse(bob.table().hasDeletePermission());
+
+            final var exception = assertThrows(CompletionException.class, () -> new ApplicationRepository(context, bob.server).delete(bob.account(), shared.getRemoteId()).join());
+            assertTrue("The server explains missing permissions", exception.getCause() instanceof RequestRejectedException);
+
+            shareRepository.deleteShare(account, shares.get(0)).join();
+            bob.sync();
+            assertEquals(Optional.empty(), bob.application(tableTitle + " edited"));
+
+            shareRepository.transferApplication(account, target.remoteId(), otherUser).join();
+            bob.sync();
+            assertTrue(bob.application(tableTitle + " edited").orElseThrow().isOwnedBy(bob.account()));
+            new ApplicationRepository(context, bob.server).delete(bob.account(), target.remoteId()).join();
+        } finally {
+            bob.db.close();
+        }
+
+        phone.sync();
+        assertEquals(Optional.empty(), phone.application(tableTitle + " edited"));
+        assertNotNull("Tables are kept", phone.table());
     }
 
     @Test
@@ -748,6 +826,12 @@ public class LiveSyncTest {
                 assertTrue(cursor.moveToFirst());
                 return db.getTableDao().getTable(cursor.getLong(0));
             }
+        }
+
+        private Optional<TablesApplication> application(@NonNull String name) {
+            return db.getTablesApplicationDao().getAll(accountId).stream()
+                    .filter(application -> name.equals(application.getName()))
+                    .findAny();
         }
 
         private SavedView createView(@NonNull String title, @NonNull List<ViewColumn> columns, @NonNull FilterRule filter, @NonNull SortRule sort) {

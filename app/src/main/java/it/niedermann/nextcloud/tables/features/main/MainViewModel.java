@@ -29,6 +29,7 @@ import java.util.logging.Logger;
 import it.niedermann.android.reactivelivedata.ReactiveLiveData;
 import it.niedermann.nextcloud.tables.database.entity.Account;
 import it.niedermann.nextcloud.tables.database.entity.Table;
+import it.niedermann.nextcloud.tables.database.entity.TablesApplication;
 import it.niedermann.nextcloud.tables.repository.AccountRepository;
 import it.niedermann.nextcloud.tables.repository.TablesRepository;
 
@@ -152,6 +153,11 @@ public class MainViewModel extends AndroidViewModel {
                         result$.postValue(resultValue);
                     });
 
+                    result$.addSource(tablesRepository.getApplications$(account), val -> {
+                        resultValue.setApplications(val);
+                        result$.postValue(resultValue);
+                    });
+
                     return new ReactiveLiveData<>(result$);
                 });
     }
@@ -221,6 +227,8 @@ public class MainViewModel extends AndroidViewModel {
         private final List<Table> archived = new ArrayList<>();
         @NonNull
         private final List<SavedView> views = new ArrayList<>();
+        @NonNull
+        private final List<TablesApplication> applications = new ArrayList<>();
 
         public TablesPerAccount(@NonNull Account account) {
             this.account = account;
@@ -249,6 +257,16 @@ public class MainViewModel extends AndroidViewModel {
         public void setTables(@NonNull List<Table> tables) {
             this.tables.clear();
             this.tables.addAll(tables);
+        }
+
+        @NonNull
+        public List<TablesApplication> getApplications() {
+            return applications;
+        }
+
+        public void setApplications(@NonNull List<TablesApplication> applications) {
+            this.applications.clear();
+            this.applications.addAll(applications);
         }
 
         public void setViews(@NonNull List<SavedView> views) {
