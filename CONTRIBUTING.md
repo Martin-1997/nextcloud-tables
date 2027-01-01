@@ -24,3 +24,15 @@ Architecture is a moving target, it is evolving. However, we are aiming to use a
 3. **Repository**: Contains convenience access to different domains like accounts, tables, preferences and orchestrates the synchronization including the mapping between `remote` and `database` models
 4. **App**: Contains the `Activities` and `Fragments` of the app. `ViewModel`s map data of the `repository` to whatever the view needs.
 5. **UI**: Potentially reusable dumb components that do not know anything about the app
+
+# Tests
+
+Each bug fix and each new feature needs unit tests. A bug fix should contain a test that fails without the fix. Changes of the synchronization or the database need special care, because mistakes can delete data of our users.
+
+- Run all tests with `./gradlew test`. They use [Robolectric](https://robolectric.org/), so neither a device nor an emulator is required.
+- **Synchronization:** `FakeHttpServer` answers requests with prepared JSON, see `TableSyncAdapterTest`.
+- **Database:** Increase the version, add a migration and commit the exported schema. `MigrationTest` upgrades from all previous versions.
+- **Activities and editors:** See `EditRowActivityTest`.
+- **Coverage:** `./gradlew createDebugUnitTestCoverageReport createDevDebugUnitTestCoverageReport` creates a report in `build/reports/coverage` of each module. CI attaches it to each run.
+
+`LiveSyncTest` synchronizes with a real server. It is skipped unless the environment variables `TABLES_LIVE_TEST_URL`, `TABLES_LIVE_TEST_USER` and `TABLES_LIVE_TEST_PASSWORD` are set. Only use a test instance, because it creates and deletes tables. Some tests also need `TABLES_LIVE_TEST_OTHER_USER` and `TABLES_LIVE_TEST_OTHER_PASSWORD`.

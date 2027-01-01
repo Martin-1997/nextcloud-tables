@@ -41,14 +41,17 @@ class LiveRequestHelper extends RequestHelper {
     final TablesImportAPI tablesImport;
 
     LiveRequestHelper(@NonNull Context context, @NonNull String url, @NonNull String user, @NonNull String password) {
-        super(context);
-        final var client = new OkHttpClient.Builder()
+        this(context, url, new OkHttpClient.Builder()
                 .addInterceptor(chain -> chain.proceed(chain.request().newBuilder()
                         .header("Authorization", Credentials.basic(user, password))
                         .header("OCS-APIRequest", "true")
                         .header("Accept", "application/json")
                         .build()))
-                .build();
+                .build());
+    }
+
+    LiveRequestHelper(@NonNull Context context, @NonNull String url, @NonNull OkHttpClient client) {
+        super(context);
         ocs = create(client, url + "/ocs/v2.php/", OcsApiProvider.createGsonBuilder(), OcsAPI.class);
         v1 = create(client, url + "/index.php/apps/tables/api/1/", TablesV1ApiProvider.createGsonBuilder(), TablesV1API.class);
         v2 = create(client, url + "/ocs/v2.php/apps/tables/api/2/", TablesV2ApiProvider.createGsonBuilder(), TablesV2API.class);

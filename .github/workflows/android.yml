@@ -26,7 +26,8 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
           check-latest: true
-          cache: 'gradle'
+      # Caches the dependencies of each job. Maven Central rejects requests if all of them are downloaded each time.
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
       - name: Lint
         run: bash ./gradlew lintDevDebug --stacktrace
 
@@ -41,9 +42,19 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
           check-latest: true
-          cache: 'gradle'
+      # Caches the dependencies of each job. Maven Central rejects requests if all of them are downloaded each time.
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
       - name: Unit tests
         run: bash ./gradlew test --stacktrace
+      - name: Create coverage report
+        run: |
+          bash ./gradlew createDebugUnitTestCoverageReport createDevDebugUnitTestCoverageReport
+          bash ./scripts/coverage-summary.sh >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload coverage report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage
+          path: '*/build/reports/coverage/test/'
 
   apk:
     name: Generate APK
@@ -56,7 +67,8 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
           check-latest: true
-          cache: 'gradle'
+      # Caches the dependencies of each job. Maven Central rejects requests if all of them are downloaded each time.
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
       - name: Build debug APK
         run: bash ./gradlew assembleDev
       - name: Upload APK
