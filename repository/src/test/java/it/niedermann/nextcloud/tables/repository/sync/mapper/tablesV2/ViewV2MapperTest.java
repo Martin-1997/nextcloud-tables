@@ -56,6 +56,18 @@ public class ViewV2MapperTest {
         assertFalse(mapper.toUpdateRequest(view).data().has("filter"));
     }
 
+    @Test
+    public void layoutIsOnlySentToServersSupportingIt() {
+        final var view = mapper.toEntity(parse("{\"id\": 5, \"layout\": \"gallery\", \"viewSettings\": {\"cardBackgroundSource\": 3, \"cardTitleSource\": null}}"));
+        final var data = mapper.toUpdateRequest(view).data();
+        assertEquals("gallery", data.get("layout").getAsString());
+        assertEquals(JsonParser.parseString("{\"cardBackgroundSource\": 3, \"cardTitleSource\": null}"), data.get("viewSettings"));
+
+        final var unsupported = mapper.toUpdateRequest(mapper.toEntity(parse("{\"id\": 5}"))).data();
+        assertFalse(unsupported.has("layout"));
+        assertFalse(unsupported.has("viewSettings"));
+    }
+
     private static ViewV2Dto parse(String json) {
         return new Gson().fromJson(json, ViewV2Dto.class);
     }

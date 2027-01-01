@@ -2,6 +2,12 @@ package it.niedermann.nextcloud.tables.features.view.edit;
 
 import static java.util.Objects.requireNonNull;
 
+import androidx.annotation.StringRes;
+import java.util.Optional;
+import java.util.function.Consumer;
+import it.niedermann.nextcloud.tables.database.model.EDataType;
+import it.niedermann.nextcloud.tables.database.model.EViewLayout;
+import it.niedermann.nextcloud.tables.database.model.TablesVersion;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
@@ -128,6 +134,58 @@ public class EditViewActivity extends AppCompatActivity implements EmojiPickerBo
         binding.content.setVisibility(View.VISIBLE);
         updateFilter();
         updateSort();
+        setupLayout();
+    }
+
+    private void setupLayout() {
+        final var draft = requireNonNull(this.draft);
+        final var supported = Optional.ofNullable(account.getTablesVersion()).map(TablesVersion::supportsViewLayouts).orElse(false);
+        binding.layoutSection.setVisibility(supported ? View.VISIBLE : View.GONE);
+        if (!supported) {
+            return;
+        }
+
+        binding.layout.check(switch (draft.getLayout()) {
+            case TABLE -> R.id.layoutTable;
+            case TILES -> R.id.layoutTiles;
+            case GALLERY -> R.id.layoutGallery;
+        });
+        binding.layout.setOnCheckedChangeListener((group, checkedId) -> {
+            draft.setLayout(checkedId == R.id.layoutTiles ? EViewLayout.TILES : checkedId == R.id.layoutGallery ? EViewLayout.GALLERY : EViewLayout.TABLE);
+            updateCardSources();
+        });
+        binding.cardTitle.setOnClickListener(v -> chooseCardSource(R.string.view_card_title, R.string.view_card_title_automatic, columns, draft::setCardTitleSource));
+        binding.cardImage.setOnClickListener(v -> chooseCardSource(R.string.view_card_image, R.string.view_card_image_none, columns.stream()
+                .filter(column -> column.getColumn().getDataType() == EDataType.TEXT_LINK)
+                .toList(), draft::setCardBackgroundSource));
+        updateCardSources();
+    }
+
+    private void updateCardSources() {
+        final var draft = requireNonNull(this.draft);
+        binding.cardSources.setVisibility(draft.getLayout() == EViewLayout.TABLE ? View.GONE : View.VISIBLE);
+        binding.cardTitle.setText(getString(R.string.view_card_source, getString(R.string.view_card_title), draft.getCardTitleSource() == null
+                ? getString(R.string.view_card_title_automatic)
+                : filterFormatter.getTitle(draft.getCardTitleSource(), columns)));
+        binding.cardImage.setText(getString(R.string.view_card_source, getString(R.string.view_card_image), draft.getCardBackgroundSource() == null
+                ? getString(R.string.view_card_image_none)
+                : filterFormatter.getTitle(draft.getCardBackgroundSource(), columns)));
+    }
+
+    /// @param none label of the entry which resets the source
+    private void chooseCardSource(@StringRes int title, @StringRes int none, @NonNull List<FullColumn> sources, @NonNull Consumer<Long> onSelected) {
+        final var synchronizedColumns = sources.stream().filter(column -> column.getColumn().getRemoteId() != null).toList();
+        final var labels = Stream.concat(
+                Stream.of(getString(none)),
+                synchronizedColumns.stream().map(column -> column.getColumn().getTitle())).toArray(String[]::new);
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(title)
+                .setItems(labels, (dialog, which) -> {
+                    onSelected.accept(which == 0 ? null : synchronizedColumns.get(which - 1).getColumn().getRemoteId());
+                    updateCardSources();
+                })
+                .setNeutralButton(android.R.string.cancel, null)
+                .show();
     }
 
     private void updateFilter() {

@@ -1,5 +1,6 @@
 package it.niedermann.nextcloud.tables.database.entity;
 
+import it.niedermann.nextcloud.tables.database.model.EViewLayout;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.room.ColumnInfo;
@@ -69,6 +70,18 @@ public class SavedView extends AbstractTableRelatedEntity {
     @Nullable
     private List<Long> rowRemoteIds;
 
+    /// Raw value, see [EViewLayout]. `null` if the server does not support layouts.
+    @Nullable
+    private String layout;
+
+    /// Remote ID of the column whose image is displayed on cards
+    @Nullable
+    private Long cardBackgroundSource;
+
+    /// Remote ID of the column whose value is the title of cards
+    @Nullable
+    private Long cardTitleSource;
+
     public SavedView() {
         // Default constructor
     }
@@ -85,6 +98,42 @@ public class SavedView extends AbstractTableRelatedEntity {
         this.filter = view.getFilter();
         this.sort = view.getSort();
         this.rowRemoteIds = view.getRowRemoteIds();
+        this.layout = view.getLayout();
+        this.cardBackgroundSource = view.getCardBackgroundSource();
+        this.cardTitleSource = view.getCardTitleSource();
+    }
+
+    /// @return [EViewLayout#TABLE] if the layout is unknown
+    @NonNull
+    public EViewLayout getLayoutOrDefault() {
+        return EViewLayout.findByRemoteId(layout).orElse(EViewLayout.TABLE);
+    }
+
+    @Nullable
+    public String getLayout() {
+        return layout;
+    }
+
+    public void setLayout(@Nullable String layout) {
+        this.layout = layout;
+    }
+
+    @Nullable
+    public Long getCardBackgroundSource() {
+        return cardBackgroundSource;
+    }
+
+    public void setCardBackgroundSource(@Nullable Long cardBackgroundSource) {
+        this.cardBackgroundSource = cardBackgroundSource;
+    }
+
+    @Nullable
+    public Long getCardTitleSource() {
+        return cardTitleSource;
+    }
+
+    public void setCardTitleSource(@Nullable Long cardTitleSource) {
+        this.cardTitleSource = cardTitleSource;
     }
 
     public boolean hasCreatePermission() {
@@ -199,11 +248,11 @@ public class SavedView extends AbstractTableRelatedEntity {
         if (o == null || getClass() != o.getClass()) return false;
         if (!super.equals(o)) return false;
         SavedView that = (SavedView) o;
-        return Objects.equals(title, that.title) && Objects.equals(emoji, that.emoji) && favorite == that.favorite && isShared == that.isShared && Objects.equals(onSharePermission, that.onSharePermission) && Objects.equals(columns, that.columns) && Objects.equals(filter, that.filter) && Objects.equals(sort, that.sort) && Objects.equals(rowRemoteIds, that.rowRemoteIds);
+        return Objects.equals(title, that.title) && Objects.equals(emoji, that.emoji) && favorite == that.favorite && isShared == that.isShared && Objects.equals(onSharePermission, that.onSharePermission) && Objects.equals(columns, that.columns) && Objects.equals(filter, that.filter) && Objects.equals(sort, that.sort) && Objects.equals(rowRemoteIds, that.rowRemoteIds) && Objects.equals(layout, that.layout) && Objects.equals(cardBackgroundSource, that.cardBackgroundSource) && Objects.equals(cardTitleSource, that.cardTitleSource);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(super.hashCode(), title, emoji, favorite, isShared, onSharePermission, columns, filter, sort, rowRemoteIds);
+        return Objects.hash(super.hashCode(), title, emoji, favorite, isShared, onSharePermission, columns, filter, sort, rowRemoteIds, layout, cardBackgroundSource, cardTitleSource);
     }
 }

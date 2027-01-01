@@ -197,6 +197,9 @@ public class TablesRepository extends AbstractRepository {
                 stored.setColumns(view.getColumns());
                 stored.setFilter(view.getFilter());
                 stored.setSort(view.getSort());
+                stored.setLayout(view.getLayout());
+                stored.setCardBackgroundSource(view.getCardBackgroundSource());
+                stored.setCardTitleSource(view.getCardTitleSource());
             });
         }, db.getUserInteractionWriteExecutor())
                 .thenRunAsync(() -> this.schedulePush(account), workExecutor);

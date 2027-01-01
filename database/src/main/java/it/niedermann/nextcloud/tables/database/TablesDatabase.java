@@ -93,8 +93,9 @@ import it.niedermann.nextcloud.tables.shared.SharedExecutors;
                 @AutoMigration(from = 8, to = 9),
                 @AutoMigration(from = 9, to = 10),
                 @AutoMigration(from = 10, to = 11),
+                @AutoMigration(from = 11, to = 12),
         },
-        version = 11
+        version = 12
 )
 @TypeConverters({
         DBStatusConverter.class,
