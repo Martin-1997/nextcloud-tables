@@ -1,6 +1,9 @@
 name: Android CI
 
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 
 permissions:
   contents: read
@@ -26,7 +29,8 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
           check-latest: true
-          cache: 'gradle'
+      # Only saves the cache on the default branch, otherwise the branches would exceed the limit of GitHub
+      - uses: gradle/actions/setup-gradle@v5
       - name: Lint
         run: bash ./gradlew lintDevDebug --stacktrace
 
@@ -41,7 +45,8 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
           check-latest: true
-          cache: 'gradle'
+      # Only saves the cache on the default branch, otherwise the branches would exceed the limit of GitHub
+      - uses: gradle/actions/setup-gradle@v5
       - name: Unit tests
         run: bash ./gradlew test --stacktrace
 
@@ -56,7 +61,8 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
           check-latest: true
-          cache: 'gradle'
+      # Only saves the cache on the default branch, otherwise the branches would exceed the limit of GitHub
+      - uses: gradle/actions/setup-gradle@v5
       - name: Build debug APK
         run: bash ./gradlew assembleDev
       - name: Upload APK
