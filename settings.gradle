@@ -8,6 +8,14 @@ pluginManagement {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+        maven {
+            // Mirror of Maven Central by Google. Robolectric is so large that Maven Central often rejects the
+            // requests of GitHub Actions (HTTP 429). It is only used by unit tests.
+            url "https://maven-central.storage-download.googleapis.com/maven2/"
+            content {
+                includeGroup "org.robolectric"
+            }
+        }
         google()
         mavenCentral()
         maven { url "https://jitpack.io" }
