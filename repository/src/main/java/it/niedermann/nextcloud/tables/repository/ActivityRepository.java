@@ -94,7 +94,7 @@ public class ActivityRepository {
                     }
 
                     return Optional.ofNullable(response.body())
-                            .map(body -> body.ocs.data)
+                            .map(body -> body.ocs().data())
                             .orElseThrow(() -> new CompletionException(new NullPointerException("Response body was null")));
                 });
     }
