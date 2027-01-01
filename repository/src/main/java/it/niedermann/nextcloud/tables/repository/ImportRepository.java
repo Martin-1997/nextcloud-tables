@@ -61,7 +61,7 @@ public class ImportRepository {
     @NonNull
     public CompletableFuture<Long> createTable(@NonNull Account account, @NonNull String title) {
         return requestHelper.executeTablesV2Request(account, api -> api.createTable(title, "", DEFAULT_EMOJI, TablesV2API.DEFAULT_TABLES_TEMPLATE))
-                .thenApply(response -> getBody(response).ocs.data.remoteId());
+                .thenApply(response -> getBody(response).ocs().data().remoteId());
     }
 
     @AnyThread
