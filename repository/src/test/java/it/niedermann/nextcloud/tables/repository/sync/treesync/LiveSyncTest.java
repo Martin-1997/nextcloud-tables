@@ -297,13 +297,15 @@ public class LiveSyncTest {
         final var exported = repository.getScheme(account, remoteId).join().toFileContent();
         final var scheme = TableScheme.parse(exported);
         assertEquals(tableTitle, scheme.getTitle());
-        assertEquals(List.of("A", "B"), scheme.getColumns());
+        // Columns are pushed at the same time, so their order is not defined
+        assertEquals(List.of("A", "B"), scheme.getColumns().stream().sorted().toList());
         assertTrue("The same scheme is no change", repository.getChanges(account, remoteId, scheme).join().isEmpty());
 
         // Rename A, remove B
         final var columns = scheme.json().getAsJsonArray("columns");
-        columns.get(0).getAsJsonObject().addProperty("title", "Renamed");
-        columns.remove(1);
+        final int indexOfA = scheme.getColumns().indexOf("A");
+        columns.get(indexOfA).getAsJsonObject().addProperty("title", "Renamed");
+        columns.remove(1 - indexOfA);
         final var changes = repository.getChanges(account, remoteId, scheme).join();
         assertEquals(List.of("A"), changes.modifiedColumns());
         assertEquals(List.of("B"), changes.removedColumns());
@@ -319,7 +321,7 @@ public class LiveSyncTest {
         phone.sync();
         try (final var cursor = phone.db.getOpenHelper().getReadableDatabase().query("SELECT id, remoteId FROM `Table` WHERE title = '" + tableTitle + " copy'")) {
             assertTrue(cursor.moveToFirst());
-            assertEquals(List.of("A", "B"), phone.db.getColumnDao().getNotDeletedColumns(cursor.getLong(0)).stream().map(column -> column.getColumn().getTitle()).toList());
+            assertEquals(List.of("A", "B"), phone.db.getColumnDao().getNotDeletedColumns(cursor.getLong(0)).stream().map(column -> column.getColumn().getTitle()).sorted().toList());
             new ImportRepository(RuntimeEnvironment.getApplication(), phone.server).deleteTable(account, cursor.getLong(1)).join();
         }
     }
