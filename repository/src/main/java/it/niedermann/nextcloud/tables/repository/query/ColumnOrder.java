@@ -24,7 +24,9 @@ public class ColumnOrder {
 
         return columns.stream()
                 .sorted(Comparator.comparingInt(column -> {
-                    final int position = remoteIds.indexOf(column.getColumn().getRemoteId());
+                    final var remoteId = column.getColumn().getRemoteId();
+                    // Immutable lists do not accept null as argument
+                    final int position = remoteId == null ? -1 : remoteIds.indexOf(remoteId);
                     return position < 0 ? Integer.MAX_VALUE : position;
                 }))
                 .toList();

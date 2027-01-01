@@ -11,6 +11,7 @@ import android.util.Range;
 
 import androidx.annotation.NonNull;
 
+import com.google.gson.JsonElement;
 import com.nextcloud.android.sso.model.ocs.OcsResponse;
 
 import java.time.format.DateTimeFormatter;
@@ -208,12 +209,12 @@ public interface TablesV2API {
 
     /// @param nodeTypeId from [ENodeTypeV2Dto#id]
     @POST("favorites/{nodeType}/{nodeId}")
-    Call<OcsResponse<?>> setFavorite(@Path("nodeType") int nodeTypeId,
+    Call<OcsResponse<JsonElement>> setFavorite(@Path("nodeType") int nodeTypeId,
                                      @Path("nodeId") long nodeId);
 
     /// @param nodeTypeId from [ENodeTypeV2Dto#id]
     @DELETE("favorites/{nodeType}/{nodeId}")
-    Call<OcsResponse<?>> unsetFavorite(@Path("nodeType") int nodeTypeId,
+    Call<OcsResponse<JsonElement>> unsetFavorite(@Path("nodeType") int nodeTypeId,
                                        @Path("nodeId") long nodeId);
 
     /* ****************************************************************************************** *
