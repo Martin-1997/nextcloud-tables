@@ -9,6 +9,12 @@
         android:title="@string/add_table"
         app:showAsAction="never" />
     <item
+        android:id="@+id/import_table"
+        android:icon="@drawable/baseline_post_add_24"
+        android:orderInCategory="15"
+        android:title="@string/import_table"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/preferences"
         android:icon="@drawable/ic_baseline_settings_24"
         android:orderInCategory="20"

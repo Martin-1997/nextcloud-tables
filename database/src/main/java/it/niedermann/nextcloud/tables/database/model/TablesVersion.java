@@ -7,6 +7,7 @@ public class TablesVersion extends Version {
     public static final TablesVersion V_0_5_0 = new TablesVersion("0.5.0", 0, 5, 0);
     public static final TablesVersion V_0_8_0 = new TablesVersion("0.8.0", 0, 8, 0);
     public static final TablesVersion V_2_1_0 = new TablesVersion("2.1.0", 2, 1, 0);
+    public static final TablesVersion V_2_2_0 = new TablesVersion("2.2.0", 2, 2, 0);
     public static final TablesVersion V_2_2_1 = new TablesVersion("2.2.1", 2, 2, 1);
     public static final TablesVersion V_2_4_0 = new TablesVersion("2.4.0", 2, 4, 0);
 
@@ -20,6 +21,11 @@ public class TablesVersion extends Version {
 
     public static TablesVersion of(@NonNull Version version) {
         return new TablesVersion(version.getVersion(), version.getMajor(), version.getMinor(), version.getPatch());
+    }
+
+    /// Importing files with an assignment of their columns
+    public boolean supportsImport() {
+        return isGreaterThanOrEqual(V_2_2_0);
     }
 
     public boolean supportsViewLayouts() {

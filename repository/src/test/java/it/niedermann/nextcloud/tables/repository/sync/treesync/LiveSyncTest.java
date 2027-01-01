@@ -2,17 +2,24 @@ package it.niedermann.nextcloud.tables.repository.sync.treesync;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeNotNull;
 
+import it.niedermann.nextcloud.tables.repository.ImportRepository;
 import it.niedermann.nextcloud.tables.repository.ShareRepository;
+import it.niedermann.nextcloud.tables.repository.importer.ColumnMapping;
+import it.niedermann.nextcloud.tables.repository.importer.ImportColumn;
+import it.niedermann.nextcloud.tables.repository.importer.ImportFile;
+import it.niedermann.nextcloud.tables.repository.importer.ImportResult;
 import it.niedermann.nextcloud.tables.repository.share.RequestRejectedException;
 import it.niedermann.nextcloud.tables.repository.share.Share;
 import it.niedermann.nextcloud.tables.repository.share.SharePermission;
 import it.niedermann.nextcloud.tables.repository.share.ShareTarget;
 import it.niedermann.nextcloud.tables.repository.share.ShareType;
+import java.nio.charset.StandardCharsets;
 import java.util.concurrent.CompletionException;
 import it.niedermann.nextcloud.tables.database.entity.SavedView;
 import it.niedermann.nextcloud.tables.database.model.FilterOperator;
@@ -130,6 +137,48 @@ public class LiveSyncTest {
 
         final var exception = assertThrows(CompletionException.class, () -> repository.createLink(account, target, "a").join());
         assertTrue("The password policy is explained", exception.getCause() instanceof RequestRejectedException);
+    }
+
+    @Test
+    public void importsFiles() {
+        final var repository = new ImportRepository(RuntimeEnvironment.getApplication(), phone.server);
+        final var account = phone.account();
+        final var file = new ImportFile("import.csv", "text/csv", "A,Amount,Done\nApple,3,true\nPear,x,false\n".getBytes(StandardCharsets.UTF_8));
+
+        final var tableRemoteId = phone.table().getRemoteId();
+        final var preview = repository.getPreview(account, tableRemoteId, file).join();
+        assertEquals(List.of("A", "Amount", "Done"), preview.columns().stream().map(ImportColumn::title).toList());
+        assertNotNull("Detects existing columns", preview.columns().get(0).existingRemoteId());
+        assertNull(preview.columns().get(1).existingRemoteId());
+        assertEquals(EDataType.NUMBER, preview.columns().get(1).dataType());
+        assertEquals(List.of("Apple", "Pear"), preview.getExamples(0));
+
+        final var result = repository.importFile(account, tableRemoteId, file, List.of(
+                ColumnMapping.suggest(preview.columns().get(0), true),
+                ColumnMapping.suggest(preview.columns().get(1), true),
+                new ColumnMapping.Ignore())).join();
+        assertEquals(new ImportResult(false, 1, 2, 0, 1, 0), result);
+
+        phone.sync();
+        assertEquals(List.of("A", "B", "Amount"), phone.db.getColumnDao().getNotDeletedColumns(phone.table().getId()).stream().map(column -> column.getColumn().getTitle()).toList());
+
+        final var newTable = repository.createTable(account, tableTitle + " import").join();
+        try {
+            final var newPreview = repository.getPreview(account, newTable, file).join();
+            final var mappings = List.<ColumnMapping>of(
+                    ColumnMapping.suggest(newPreview.columns().get(0), true),
+                    new ColumnMapping.Ignore(),
+                    new ColumnMapping.Create("Done", EDataType.SELECTION_CHECK));
+            final var newResult = repository.importFile(account, newTable, file, mappings).join();
+            assertEquals(2, newResult.createdColumns());
+            assertEquals(2, newResult.insertedRows());
+        } finally {
+            repository.deleteTable(account, newTable).join();
+        }
+
+        final var image = new ImportFile("image.csv", "text/csv", new byte[]{(byte) 0x89, 'P', 'N', 'G', 0, 0, 0, 0});
+        final var exception = assertThrows(CompletionException.class, () -> repository.getPreview(account, tableRemoteId, image).join());
+        assertTrue("The server explains unsupported files", exception.getCause() instanceof RequestRejectedException);
     }
 
     @Test
