@@ -2,6 +2,21 @@ plugins {
     alias(libs.plugins.android.application)
 }
 
+// Only needed to sign release builds, see keystore.properties.example
+def keystorePropertiesFile = rootProject.file('keystore.properties')
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
+}
+
+def requiredSigningProperty = { String key ->
+    def value = keystoreProperties.getProperty(key)
+    if (!value?.trim()) {
+        throw new GradleException("keystore.properties has no value for '$key', see keystore.properties.example")
+    }
+    return value
+}
+
 android {
     namespace 'it.niedermann.nextcloud.tables'
     compileSdk = 37
@@ -22,10 +37,24 @@ android {
         }
     }
 
+    signingConfigs {
+        if (keystorePropertiesFile.exists()) {
+            release {
+                storeFile file(requiredSigningProperty('storeFile'))
+                storePassword requiredSigningProperty('storePassword')
+                keyAlias requiredSigningProperty('keyAlias')
+                keyPassword requiredSigningProperty('keyPassword')
+            }
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (keystorePropertiesFile.exists()) {
+                signingConfig signingConfigs.release
+            }
         }
     }
     compileOptions {

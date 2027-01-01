@@ -63,6 +63,16 @@ height="80">](https://liberapay.com/stefan-niedermann/donate)
 * [Nextcloud Android](https://github.com/nextcloud/android) app installed (≥ 3.9.0)
 * [Nextcloud Tables](https://github.com/nextcloud/tables) app enabled (≥ 0.8.0)
 
+## 🚢 Releasing
+
+1. Run `./scripts/bump-version.sh 2.3.0` on an up-to-date `main`. It changes the version in `app/build.gradle`, creates the changelog, commits and creates the tag `v2.3.0`.
+2. Describe the changes in the new file in `fastlane/metadata/android/en-US/changelogs` and follow the printed steps to update commit and tag.
+3. `git push && git push origin v2.3.0`
+
+Pushing the tag starts the [release workflow](/.github/workflows/release.yml). It checks the version, runs the tests and publishes a GitHub release with the signed APK (`fdroid`) and app bundle (`play`).
+
+The workflow needs the repository secrets described in [`keystore.properties.example`](/keystore.properties.example). To upload the app bundle to the internal track of the Play Store, too, set the repository variable `PLAY_PUBLISHING_ENABLED` to `true` and add the secret `PLAY_SERVICE_ACCOUNT_JSON`.
+
 ## 📓 License
 All contributions to this repository are considered to be licensed under the [GNU GENERAL PUBLIC LICENSE 3+](/LICENSE).
 
