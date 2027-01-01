@@ -59,6 +59,16 @@
             android:label="@string/share_table"
             android:parentActivityName=".features.main.MainActivity" />
         <activity
+            android:name=".features.application.ApplicationActivity"
+            android:exported="false"
+            android:label="@string/application"
+            android:parentActivityName=".features.main.MainActivity" />
+        <activity
+            android:name=".features.application.EditApplicationActivity"
+            android:exported="false"
+            android:label="@string/edit_application"
+            android:parentActivityName=".features.main.MainActivity" />
+        <activity
             android:name=".features.scheme.SchemeActivity"
             android:exported="false"
             android:label="@string/scheme"

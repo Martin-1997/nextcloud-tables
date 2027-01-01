@@ -49,9 +49,13 @@ import it.niedermann.nextcloud.tables.features.table.view.ViewTableFragment;
 import it.niedermann.nextcloud.tables.R;
 import it.niedermann.nextcloud.tables.database.entity.Account;
 import it.niedermann.nextcloud.tables.database.entity.Table;
+import it.niedermann.nextcloud.tables.database.entity.SavedApplication;
 import it.niedermann.nextcloud.tables.databinding.ActivityMainBinding;
 import it.niedermann.nextcloud.tables.features.about.AboutActivity;
 import it.niedermann.nextcloud.tables.features.accountswitcher.AccountSwitcherDialog;
+import it.niedermann.nextcloud.tables.features.application.ApplicationActivity;
+import it.niedermann.nextcloud.tables.features.application.ApplicationIcon;
+import it.niedermann.nextcloud.tables.features.application.EditApplicationActivity;
 import it.niedermann.nextcloud.tables.features.column.manage.ManageColumnsActivity;
 import it.niedermann.nextcloud.tables.features.exception.ExceptionDialogFragment;
 import it.niedermann.nextcloud.tables.features.exception.ExceptionHandler;
@@ -230,6 +234,7 @@ public class MainActivity extends AppCompatActivity {
         }
 
         addMenuGroup(menu, tables.getAccount(), getString(R.string.navigation_favorites), tables, tables.getFavorites(), tables.getFavoriteViews(), () -> updateSidebarMenu(tables));
+        addApplications(menu, tables.getAccount(), tables.getApplications());
         addMenuGroup(menu, tables.getAccount(), getString(R.string.navigation_tables), tables, tables.getTables(), List.of(), () -> updateSidebarMenu(tables));
         addMenuGroup(menu, tables.getAccount(), getString(R.string.navigation_archived), tables, tables.getArchived(), List.of(), () -> updateSidebarMenu(tables));
         addMenuGroup(menu, tables.getAccount(), getString(R.string.navigation_shared_views), tables, List.of(), tables.getViewsWithoutTable(), () -> updateSidebarMenu(tables));
@@ -254,6 +259,12 @@ public class MainActivity extends AppCompatActivity {
                     startActivity(SchemeActivity.createIntent(this, tables.getAccount(), null));
                     return true;
                 });
+        menu.findItem(R.id.create_application)
+                .setActionView(new View(this))
+                .setOnMenuItemClickListener(item -> {
+                    startActivity(EditApplicationActivity.createIntent(this, tables.getAccount(), null));
+                    return true;
+                });
         menu.findItem(R.id.preferences)
                 .setActionView(new View(this))
                 .setOnMenuItemClickListener(item -> {
@@ -266,6 +277,24 @@ public class MainActivity extends AppCompatActivity {
                     startActivity(AboutActivity.createIntent(this));
                     return true;
                 });
+    }
+
+    private void addApplications(@NonNull Menu menu, @NonNull Account account, @NonNull List<SavedApplication> applications) {
+        if (applications.isEmpty()) {
+            return;
+        }
+
+        final var subMenu = menu.addSubMenu(getString(R.string.navigation_applications));
+        for (final var application : applications) {
+            subMenu.add(Menu.NONE, 0, Menu.NONE, application.getName())
+                    .setIcon(ApplicationIcon.getDrawable(application.getIconName()))
+                    .setActionView(new View(this))
+                    .setOnMenuItemClickListener(item -> {
+                        binding.drawerLayout.close();
+                        startActivity(ApplicationActivity.createIntent(this, account, application));
+                        return true;
+                    });
+        }
     }
 
     /// @param onMenuItemChanged can be called optimistically when the table menu items will change, for example reordering or regrouping

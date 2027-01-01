@@ -19,6 +19,7 @@ import it.niedermann.nextcloud.tables.remote.ocs.model.OcsAutocompleteResult;
 import it.niedermann.nextcloud.tables.repository.AccountRepository;
 import it.niedermann.nextcloud.tables.repository.SearchRepository;
 import it.niedermann.nextcloud.tables.repository.ShareRepository;
+import it.niedermann.nextcloud.tables.repository.share.ShareTarget;
 
 public class TransferTableViewModel extends AndroidViewModel {
 
@@ -58,10 +59,12 @@ public class TransferTableViewModel extends AndroidViewModel {
     /// Local changes have to be sent first, because the table might not be accessible anymore afterwards.
     /// The table is not transferred if this fails.
     @NonNull
-    public CompletableFuture<Void> transfer(@NonNull Account account, long tableRemoteId, @NonNull String newOwnerId) {
+    public CompletableFuture<Void> transfer(@NonNull Account account, @NonNull ShareTarget target, @NonNull String newOwnerId) {
         transferring.postValue(true);
         return synchronize.apply(account)
-                .thenCompose(v -> shareRepository.transferTable(account, tableRemoteId, newOwnerId))
+                .thenCompose(v -> target.isApplication()
+                        ? shareRepository.transferApplication(account, target.remoteId(), newOwnerId)
+                        : shareRepository.transferTable(account, target.remoteId(), newOwnerId))
                 .whenComplete((result, exception) -> {
                     transferring.postValue(false);
                     if (exception == null) {

@@ -10,6 +10,8 @@ import androidx.annotation.VisibleForTesting;
 import java.net.HttpURLConnection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -21,6 +23,7 @@ import it.niedermann.nextcloud.tables.remote.tablesV1.model.CreateShareRequestV1
 import it.niedermann.nextcloud.tables.remote.tablesV1.model.UpdateShareRequestV1Dto;
 import it.niedermann.nextcloud.tables.remote.tablesV2.model.CreateLinkShareRequestV2Dto;
 import it.niedermann.nextcloud.tables.remote.tablesV2.model.ENodeCollectionV2Dto;
+import it.niedermann.nextcloud.tables.remote.tablesV2.model.TransferContextRequestV2Dto;
 import it.niedermann.nextcloud.tables.remote.tablesV2.model.TransferTableRequestV2Dto;
 import it.niedermann.nextcloud.tables.repository.share.RequestRejectedException;
 import it.niedermann.nextcloud.tables.repository.share.Share;
@@ -48,11 +51,15 @@ public class ShareRepository {
     @AnyThread
     @NonNull
     public CompletableFuture<List<Share>> getShares(@NonNull Account account, @NonNull ShareTarget target) {
-        return requestHelper.executeTablesV1Request(account, api -> target.isView()
+        final var shares = target.isApplication()
+                ? requestHelper.executeTablesV2Request(account, api -> api.getContext(target.remoteId()))
+                .thenApply(response -> Optional.ofNullable(getBody(response).ocs().data().sharing()).orElse(Map.of()).values().stream().map(Share::of).toList())
+                : requestHelper.executeTablesV1Request(account, api -> target.isView()
                         ? api.getViewShares(target.remoteId())
                         : api.getTableShares(target.remoteId()))
-                .thenApply(response -> getBody(response).stream()
-                        .map(Share::of)
+                .thenApply(response -> getBody(response).stream().map(Share::of).toList());
+        return shares
+                .thenApply(result -> result.stream()
                         .sorted(Comparator.comparing(Share::type).thenComparing(Share::displayName, String.CASE_INSENSITIVE_ORDER).thenComparing(Share::id))
                         .toList());
     }
@@ -64,7 +71,7 @@ public class ShareRepository {
                                                @NonNull ShareType type,
                                                @NonNull String receiver) {
         return requestHelper.executeTablesV1Request(account, api -> api.createShare(new CreateShareRequestV1Dto(
-                        target.remoteId(), target.isView() ? "view" : "table", receiver, type.remoteId,
+                        target.remoteId(), target.type().remoteId, receiver, type.remoteId,
                         true, false, false, false, false)))
                 .thenAccept(this::getBody);
     }
@@ -109,6 +116,14 @@ public class ShareRepository {
     @NonNull
     public CompletableFuture<Void> transferTable(@NonNull Account account, long tableRemoteId, @NonNull String newOwnerId) {
         return requestHelper.executeTablesV2Request(account, api -> api.transferTable(tableRemoteId, new TransferTableRequestV2Dto(newOwnerId)))
+                .thenAccept(this::getBody);
+    }
+
+    /// Shares are kept, but the previous owner is not able to access the application anymore unless it is shared with them
+    @AnyThread
+    @NonNull
+    public CompletableFuture<Void> transferApplication(@NonNull Account account, long applicationRemoteId, @NonNull String newOwnerId) {
+        return requestHelper.executeTablesV2Request(account, api -> api.transferContext(applicationRemoteId, new TransferContextRequestV2Dto(newOwnerId, TransferContextRequestV2Dto.OWNER_TYPE_USER)))
                 .thenAccept(this::getBody);
     }
 

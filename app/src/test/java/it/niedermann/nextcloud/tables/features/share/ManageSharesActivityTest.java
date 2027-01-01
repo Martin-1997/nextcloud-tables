@@ -38,7 +38,7 @@ public class ManageSharesActivityTest {
     public void displaysSharesAndCopiesLinks() {
         final var account = new Account();
         account.setUrl("https://example.com");
-        final var intent = ManageSharesActivity.createIntent(RuntimeEnvironment.getApplication(), account, new ShareTarget(5, false, "Tasks"));
+        final var intent = ManageSharesActivity.createIntent(RuntimeEnvironment.getApplication(), account, new ShareTarget(5, ShareTarget.Type.TABLE, "Tasks"));
 
         try (final var controller = Robolectric.buildActivity(ManageSharesActivity.class, intent)) {
             final var activity = controller.get();

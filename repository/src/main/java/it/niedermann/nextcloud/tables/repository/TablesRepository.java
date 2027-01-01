@@ -44,6 +44,7 @@ import it.niedermann.nextcloud.tables.database.entity.LocalChange;
 import it.niedermann.nextcloud.tables.database.entity.Row;
 import it.niedermann.nextcloud.tables.database.entity.SelectionOption;
 import it.niedermann.nextcloud.tables.database.entity.Table;
+import it.niedermann.nextcloud.tables.database.entity.SavedApplication;
 import it.niedermann.nextcloud.tables.database.model.FullColumn;
 import it.niedermann.nextcloud.tables.database.model.FullData;
 import it.niedermann.nextcloud.tables.database.model.FullRow;
@@ -153,6 +154,26 @@ public class TablesRepository extends AbstractRepository {
     }
 
     @MainThread
+    public LiveData<List<SavedApplication>> getApplications$(@NonNull Account account) {
+        return new ReactiveLiveData<>(db.getSavedApplicationDao().getAll$(account.getId()))
+                .distinctUntilChanged();
+    }
+
+    /// @return `null` if the application does not exist anymore
+    @NonNull
+    public LiveData<SavedApplication> getApplication$(long id) {
+        return new ReactiveLiveData<>(db.getSavedApplicationDao().get$(id))
+                .distinctUntilChanged();
+    }
+
+    /// @return including favorites and archived tables
+    @NonNull
+    public LiveData<List<Table>> getNotDeletedTables$(@NonNull Account account) {
+        return new ReactiveLiveData<>(db.getTableDao().getNotDeletedTables$(account.getId()))
+                .distinctUntilChanged();
+    }
+
+    @NonNull
     public LiveData<List<SavedView>> getNotDeletedViews$(@NonNull Account account) {
         return new ReactiveLiveData<>(db.getSavedViewDao().getAllNotDeleted$(account.getId()))
                 .distinctUntilChanged();

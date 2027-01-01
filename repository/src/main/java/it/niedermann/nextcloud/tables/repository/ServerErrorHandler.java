@@ -5,6 +5,7 @@ import android.content.Context;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import com.nextcloud.android.sso.exceptions.NextcloudHttpRequestFailedException;
@@ -100,12 +101,27 @@ public class ServerErrorHandler {
             }
 
             final var json = JsonParser.parseString(content.substring(start)).getAsJsonObject();
-            final var data = json.has("ocs") ? json.getAsJsonObject("ocs").getAsJsonObject("data") : json;
-            return Optional.of(data.get("message").getAsString()).filter(message -> !message.isBlank());
+            if (!json.has("ocs")) {
+                return getMessage(json);
+            }
+
+            // Depends on the request which one of them contains the explanation
+            final var ocs = json.getAsJsonObject("ocs");
+            return getMessage(ocs.get("data")).or(() -> getMessage(ocs.get("meta")));
         } catch (IOException | JsonParseException | IllegalStateException | NullPointerException |
                  UnsupportedOperationException | ClassCastException e) {
             return Optional.empty();
         }
+    }
+
+    @NonNull
+    private static Optional<String> getMessage(@Nullable JsonElement element) {
+        return Optional.ofNullable(element)
+                .filter(JsonElement::isJsonObject)
+                .map(object -> object.getAsJsonObject().get("message"))
+                .filter(JsonElement::isJsonPrimitive)
+                .map(JsonElement::getAsString)
+                .filter(message -> !message.isBlank());
     }
 
     @NonNull

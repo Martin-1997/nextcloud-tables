@@ -19,6 +19,7 @@ class AccountSyncAdapter extends AbstractSyncAdapter<Account> {
     private final SyncAdapter<Account> userSyncAdapter;
     private final SyncAdapter<Account> tableSyncAdapter;
     private final SyncAdapter<Account> viewSyncAdapter;
+    private final SyncAdapter<Account> applicationSyncAdapter;
 
     public AccountSyncAdapter(@NonNull SyncEnvironment environment,
                               @Nullable SyncStatusReporter reporter) {
@@ -27,6 +28,7 @@ class AccountSyncAdapter extends AbstractSyncAdapter<Account> {
                 new UserSyncAdapter(environment, reporter),
                 new TableSyncAdapter(environment, reporter),
                 new ViewSyncAdapter(environment, reporter),
+                new ApplicationSyncAdapter(environment, reporter),
                 new SearchProviderSyncAdapter(environment, reporter));
     }
 
@@ -36,6 +38,7 @@ class AccountSyncAdapter extends AbstractSyncAdapter<Account> {
                                @NonNull SyncAdapter<Account> userSyncAdapter,
                                @NonNull SyncAdapter<Account> tableSyncAdapters,
                                @NonNull SyncAdapter<Account> viewSyncAdapter,
+                               @NonNull SyncAdapter<Account> applicationSyncAdapter,
                                @NonNull SyncAdapter<Account> searchProviderSyncAdapter
     ) {
         super(environment, reporter);
@@ -43,6 +46,7 @@ class AccountSyncAdapter extends AbstractSyncAdapter<Account> {
         this.userSyncAdapter = userSyncAdapter;
         this.tableSyncAdapter = tableSyncAdapters;
         this.viewSyncAdapter = viewSyncAdapter;
+        this.applicationSyncAdapter = applicationSyncAdapter;
         this.searchProviderSyncAdapter = searchProviderSyncAdapter;
     }
 
@@ -103,6 +107,7 @@ class AccountSyncAdapter extends AbstractSyncAdapter<Account> {
         return capabilitiesSyncAdapter.pullRemoteChanges(account, parentEntity)
                 .thenComposeAsync(v -> allOf(
                         userSyncAdapter.pullRemoteChanges(account, parentEntity),
+                        applicationSyncAdapter.pullRemoteChanges(account, parentEntity),
                         searchProviderSyncAdapter.pullRemoteChanges(account, parentEntity)
                                 .thenComposeAsync(v2 -> tableSyncAdapter.pullRemoteChanges(account, parentEntity), workExecutor)
                                 .thenComposeAsync(v2 -> viewSyncAdapter.pullRemoteChanges(account, parentEntity), workExecutor)), workExecutor);
