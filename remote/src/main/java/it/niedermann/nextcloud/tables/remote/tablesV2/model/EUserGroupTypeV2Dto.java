@@ -5,7 +5,8 @@ import java.util.NoSuchElementException;
 public enum EUserGroupTypeV2Dto {
     USER(0),
     GROUP(1),
-    TEAMS(7),
+    /// Differs from the share type `7` which is used by the sharing and autocomplete API
+    TEAMS(2),
     ;
 
     private final int remoteId;

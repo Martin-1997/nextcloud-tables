@@ -22,7 +22,7 @@ public record OcsAutocompleteResult(
         USERS(0),
         @SerializedName(value = "1", alternate = "groups")
         GROUPS(1),
-        @SerializedName(value = "7", alternate = "teams")
+        @SerializedName(value = "7", alternate = {"circles", "teams"})
         TEAMS(7),
         ;
 

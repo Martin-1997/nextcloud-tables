@@ -20,6 +20,8 @@ import java.nio.file.Path;
 import java.util.List;
 
 import it.niedermann.nextcloud.tables.database.entity.LocalChange;
+import it.niedermann.nextcloud.tables.database.entity.UserGroup;
+import it.niedermann.nextcloud.tables.database.model.EUserGroupType;
 
 /// Opens databases of former app versions the same way the app does
 @RunWith(RobolectricTestRunner.class)
@@ -59,6 +61,28 @@ public class MigrationTest {
         assertNull(changes.get(0).getServerValue());
         assertEquals(List.of(), runAsync(() -> db.getLocalChangeDao().getByRow(2)));
         assertEquals(List.of(), runAsync(() -> db.getLocalChangeDao().getByRow(3)));
+        db.close();
+    }
+
+    @Test
+    public void from7To8_keepsUserGroupsAndAllowsGroupsWithTheIdOfAUser() throws IOException {
+        final var name = "migration-7-8.sqlite";
+
+        try (final var old = createDatabase(name, 7)) {
+            old.execSQL("PRAGMA foreign_keys = OFF");
+            insert(old, "Account", "id, accountName, color, nextcloudVersion", "1, 'alice', 0, NULL");
+            insert(old, "UserGroup", "id, accountId, remoteId, type", "1, 1, 'admin', 0");
+        }
+
+        final var db = TablesDatabase.create(context, name);
+        final var user = new UserGroup("admin", "Administrator", EUserGroupType.USER);
+        user.setAccountId(1);
+        final var group = new UserGroup("admin", null, EUserGroupType.GROUP);
+        group.setAccountId(1);
+
+        assertEquals(Long.valueOf(1), runAsync(() -> db.getUserGroupDao().upsertAndGetId(user)));
+        assertEquals(Long.valueOf(2), runAsync(() -> db.getUserGroupDao().upsertAndGetId(group)));
+        assertEquals(Long.valueOf(2), runAsync(() -> db.getUserGroupDao().upsertAndGetId(group)));
         db.close();
     }
 

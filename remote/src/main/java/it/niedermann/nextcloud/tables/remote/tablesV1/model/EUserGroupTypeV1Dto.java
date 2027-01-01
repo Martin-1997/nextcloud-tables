@@ -9,7 +9,8 @@ import java.util.NoSuchElementException;
 public enum EUserGroupTypeV1Dto {
     USER(0),
     GROUP(1),
-    CIRCLE(7),
+    /// Differs from the share type `7` which is used by the sharing and autocomplete API
+    CIRCLE(2),
     ;
 
     @SerializedName("id")

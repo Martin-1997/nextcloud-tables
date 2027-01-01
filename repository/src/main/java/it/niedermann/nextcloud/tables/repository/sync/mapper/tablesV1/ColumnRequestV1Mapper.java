@@ -123,6 +123,7 @@ public class ColumnRequestV1Mapper implements Function<FullColumn, ColumnRequest
                 userGroupAttributes.usergroupMultipleItems(),
                 userGroupAttributes.usergroupSelectUsers(),
                 userGroupAttributes.usergroupSelectGroups(),
+                userGroupAttributes.usergroupSelectTeams(),
                 userGroupAttributes.showUserStatus()
         );
     }

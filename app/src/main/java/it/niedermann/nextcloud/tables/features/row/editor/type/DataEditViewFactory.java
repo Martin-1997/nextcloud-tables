@@ -28,7 +28,6 @@ import it.niedermann.nextcloud.tables.features.row.editor.type.unknown.UnknownEd
 import it.niedermann.nextcloud.tables.features.row.editor.type.usergroup.UserGroupEditor;
 import it.niedermann.nextcloud.tables.remote.ocs.model.OcsAutocompleteResult;
 import it.niedermann.nextcloud.tables.remote.ocs.model.OcsSearchResultEntry;
-import it.niedermann.nextcloud.tables.shared.FeatureToggle;
 
 public class DataEditViewFactory {
 
@@ -67,9 +66,8 @@ public class DataEditViewFactory {
             case NUMBER -> new NumberEditor(context, fullColumn.getColumn(), fragmentManager);
             case NUMBER_PROGRESS -> new NumberProgressEditor(context, fullColumn.getColumn());
             case NUMBER_STARS -> new NumberStarsEditor(context, fullColumn.getColumn());
-            case USERGROUP -> FeatureToggle.EDIT_USER_GROUPS.enabled
-                    ? new UserGroupEditor(account, context, fullColumn.getColumn(), autocompleteProposalProvider)
-                    : new UnknownEditor(context, fragmentManager, fullColumn.getColumn());
+            case USERGROUP ->
+                    new UserGroupEditor(account, context, fullColumn.getColumn(), autocompleteProposalProvider);
             case UNKNOWN -> new UnknownEditor(context, fragmentManager, fullColumn.getColumn());
         };
     }

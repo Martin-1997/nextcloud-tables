@@ -22,7 +22,8 @@ import it.niedermann.nextcloud.tables.database.model.EUserGroupType;
                 )
         },
         indices = {
-                @Index(value = {"accountId", "remoteId"}, unique = true),
+                // A user and a group may have the same ID
+                @Index(value = {"accountId", "remoteId", "type"}, unique = true),
         }
 )
 public class UserGroup extends AbstractAccountRelatedEntity {

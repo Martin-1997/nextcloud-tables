@@ -33,7 +33,8 @@ public record ColumnRequestV1Dto(
         @Nullable Boolean usergroupMultipleItems,
         @Nullable Boolean usergroupSelectUsers,
         @Nullable Boolean usergroupSelectGroups,
-        @Nullable Boolean showUserStatus
+        @Nullable Boolean usergroupSelectTeams,
+        @Nullable Boolean usergroupShowUserStatus
 
 ) {
 

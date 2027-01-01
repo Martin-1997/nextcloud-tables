@@ -3,20 +3,18 @@ package it.niedermann.nextcloud.tables.features.row.editor.type.usergroup;
 import static java.util.function.Predicate.not;
 
 import android.content.Context;
-import android.text.TextUtils;
+import android.view.View;
 import android.util.AttributeSet;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.Px;
 
-import com.bumptech.glide.load.model.GlideUrl;
 
 import java.util.Collections;
-import java.util.List;
-import java.util.Objects;
+import com.google.android.material.chip.Chip;
+import it.niedermann.nextcloud.tables.util.UserGroupUtil;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 import it.niedermann.nextcloud.tables.R;
 import it.niedermann.nextcloud.tables.database.entity.Account;
@@ -45,20 +43,48 @@ public class UserGroupEditor extends AutocompleteEditViewWithDefaultDropdown<Ocs
         super(account, context, column, proposalProvider, R.drawable.ic_baseline_person_24);
     }
 
+    /// @param proposal `null` if the search term has been cleared, which does not affect already selected entries
     @Override
     protected void writeSelectedValueToModel(@Nullable OcsAutocompleteResult proposal) {
+        if (proposal == null || fullData == null) {
+            return;
+        }
 
-        assert fullData != null;
+        fullData.setUserGroups(UserGroupUtil.select(
+                fullData.getUserGroups(),
+                mapAutocompleteResultToUserGroup(proposal),
+                column.getUserGroupAttributes().usergroupMultipleItems()));
+        showSelection();
+    }
 
-        Optional.ofNullable(proposal).map(OcsAutocompleteResult::source);
+    @Override
+    public void setFullData(@NonNull FullData fullData) {
+        super.setFullData(fullData);
+        binding.searchWrapper.setHint(column.getTitle());
+        showSelection();
+    }
 
-        final var userGroups = Optional.ofNullable(proposal)
-                .filter(Objects::nonNull)
-                .map(this::mapAutocompleteResultToUserGroup)
-                .map(Collections::singletonList)
+    private void showSelection() {
+        final var userGroups = Optional.ofNullable(fullData)
+                .map(FullData::getUserGroups)
                 .orElseGet(Collections::emptyList);
 
-        fullData.setUserGroups(userGroups);
+        binding.selection.removeAllViews();
+        binding.selection.setVisibility(userGroups.isEmpty() ? View.GONE : View.VISIBLE);
+
+        for (final var userGroup : userGroups) {
+            final var label = UserGroupUtil.getLabel(userGroup);
+            final var chip = new Chip(getContext());
+            chip.setText(label);
+            chip.setCloseIconVisible(true);
+            chip.setCloseIconContentDescription(getContext().getString(R.string.remove_item, label));
+            chip.setOnCloseIconClickListener(v -> {
+                fullData.setUserGroups(UserGroupUtil.remove(fullData.getUserGroups(), userGroup));
+                showSelection();
+                onValueChanged();
+            });
+            binding.selection.addView(chip);
+        }
     }
 
     @NonNull
@@ -85,7 +111,7 @@ public class UserGroupEditor extends AutocompleteEditViewWithDefaultDropdown<Ocs
     private UserGroup mapAutocompleteResultToUserGroup(@NonNull OcsAutocompleteResult proposal) {
         final var userGroup = new UserGroup();
         userGroup.setAccountId(account.getId());
-        userGroup.setDisplayName(proposal.id());
+        userGroup.setDisplayName(proposal.label());
         userGroup.setRemoteId(proposal.id());
         userGroup.setType(mapAutocompleteSourceToUserGroupType(proposal.source()));
         return userGroup;
@@ -97,20 +123,18 @@ public class UserGroupEditor extends AutocompleteEditViewWithDefaultDropdown<Ocs
             return EUserGroupType.UNKNOWN;
         }
 
-        return EUserGroupType.findByRemoteId(source.shareType);
+        return switch (source) {
+            case USERS -> EUserGroupType.USER;
+            case GROUPS -> EUserGroupType.GROUP;
+            case TEAMS -> EUserGroupType.TEAM;
+        };
     }
 
+    /// The selection is displayed below the text field which is only used for searching
     @Nullable
     @Override
     protected String fullDataToDropDownString() {
-        return Optional.ofNullable(fullData)
-                .map(FullData::getUserGroups)
-                .filter(not(List::isEmpty))
-                .map(List::stream)
-                .map(userGroups -> userGroups
-                        .map(UserGroup::getRemoteId)
-                        .collect(Collectors.joining(", @", "@", "")))
-                .orElse(null);
+        return null;
     }
 
     @Override
@@ -139,13 +163,12 @@ public class UserGroupEditor extends AutocompleteEditViewWithDefaultDropdown<Ocs
     @Override
     protected Optional<ThumbDescriptor> getThumb(@Nullable OcsAutocompleteResult item, @Px int size) {
         final var optionalItem = Optional.ofNullable(item);
-        return optionalItem.map(OcsAutocompleteResult::icon)
-                .filter(not(TextUtils::isEmpty))
-                .map(GlideUrl::new)
-                .or(() -> optionalItem
-                        .map(OcsAutocompleteResult::id)
-                        .filter(not(String::isBlank))
-                        .map(userGroupId -> avatarUtil.getAvatarUrl(account, size, userGroupId)))
+        // The server sends names of CSS classes as icon, only users do have an avatar
+        return optionalItem
+                .filter(result -> result.source() == OcsAutocompleteResult.OcsAutocompleteSource.USERS)
+                .map(OcsAutocompleteResult::id)
+                .filter(not(String::isBlank))
+                .map(userId -> avatarUtil.getAvatarUrl(account, size, userId))
                 .map(url -> new ThumbDescriptor(url,
                         R.drawable.ic_baseline_person_24,
                         it.niedermann.android.markdown.R.drawable.ic_baseline_broken_image_24));
