@@ -40,14 +40,16 @@ public class Stars extends FrameLayout {
         super(context, attrs);
         binding = ViewStarsBinding.inflate(LayoutInflater.from(context));
 
-        try (final var a = context.getTheme().obtainStyledAttributes(
-                attrs, R.styleable.Stars, 0, 0)) {
-
+        // TypedArray can only be closed automatically since API 31
+        final var a = context.getTheme().obtainStyledAttributes(attrs, R.styleable.Stars, 0, 0);
+        try {
             value = a.getInteger(R.styleable.Stars_value, defaultValue);
             stars = a.getInteger(R.styleable.Stars_max, defaultMax);
             readonly = a.getBoolean(R.styleable.Stars_readonly, defaultReadonly);
             resettable = a.getBoolean(R.styleable.Stars_resettable, defaultResettable);
             setEnabled(a.getBoolean(R.styleable.Stars_enabled, defaultEnabled));
+        } finally {
+            a.recycle();
         }
 
         binding.clear.setOnClickListener(v -> {

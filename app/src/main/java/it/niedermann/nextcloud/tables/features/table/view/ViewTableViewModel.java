@@ -19,6 +19,10 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import it.niedermann.nextcloud.tables.repository.query.TableQueryProcessor;
+import it.niedermann.nextcloud.tables.repository.query.TableQuery;
 import it.niedermann.android.reactivelivedata.ReactiveLiveData;
 import it.niedermann.nextcloud.tables.database.entity.Account;
 import it.niedermann.nextcloud.tables.database.entity.Column;
@@ -40,6 +44,10 @@ public class ViewTableViewModel extends AndroidViewModel {
 
     private final LiveData<Boolean> userInitiatedTableChangeActive;
     private final MutableLiveData<TableFilter> tableFilter;
+    private final MutableLiveData<TableQuery> tableQuery;
+    private final TableQueryProcessor tableQueryProcessor = new TableQueryProcessor();
+    /// One thread only to keep the order of the results
+    private final ExecutorService queryExecutor = Executors.newSingleThreadExecutor();
 
     public ViewTableViewModel(@NonNull Application application,
                               @NonNull SavedStateHandle savedStateHandle) {
@@ -50,6 +58,7 @@ public class ViewTableViewModel extends AndroidViewModel {
 
         userInitiatedTableChangeActive = savedStateHandle.getLiveData("userInitiatedTableChangeActive", false);
         tableFilter = savedStateHandle.getLiveData("tableFilter", null);
+        tableQuery = savedStateHandle.getLiveData("tableQuery", null);
     }
 
     @NonNull
@@ -66,18 +75,23 @@ public class ViewTableViewModel extends AndroidViewModel {
                     }
 
                     if (account.getCurrentTable() == null) {
-                        return new MutableLiveData<>(new UiState(account, null, Collections.emptyList()));
+                        return new MutableLiveData<>(new UiState(account, null, Collections.emptyList(), new TableQuery(0)));
                     }
 
                     return new ReactiveLiveData<>(tablesRepository.getNotDeletedTable$(account.getCurrentTable()))
                             .flatMap(this::getFullTable$)
-                            .map(fullTable -> {
+                            .combineWith(() -> tableQuery)
+                            .map(args -> {
+                                final var query = args.second;
+                                final var fullTable = args.first == null ? null : tableQueryProcessor.apply(args.first, query);
                                 final var dataGrid = Optional
                                         .ofNullable(fullTable)
                                         .map(this::dataToGrid)
                                         .orElseGet(Collections::emptyList);
-                                return new UiState(account, fullTable, dataGrid);
-                            });
+                                return new UiState(account, fullTable, dataGrid, fullTable == null || query == null || query.tableId() != fullTable.getTable().getId()
+                                        ? new TableQuery(fullTable == null ? 0 : fullTable.getTable().getId())
+                                        : query);
+                            }, queryExecutor);
                 });
     }
 
@@ -100,6 +114,16 @@ public class ViewTableViewModel extends AndroidViewModel {
                     tablesRepository.updateCurrentRow(table.getId(), range.getLower());
                     return tablesRepository.getFullTable$(table.getId(), range);
                 });
+    }
+
+    public void setQuery(@NonNull TableQuery query) {
+        savedStateHandle.set("tableQuery", query);
+    }
+
+    @Override
+    protected void onCleared() {
+        super.onCleared();
+        queryExecutor.shutdown();
     }
 
     public void requestRowPositionRange(@NonNull Range<Long> tableFilter) {
@@ -196,7 +220,8 @@ public class ViewTableViewModel extends AndroidViewModel {
     public record UiState(
             @NonNull Account account,
             @Nullable FullTable currentFullTable,
-            @NonNull List<List<FullData>> dataGrid
+            @NonNull List<List<FullData>> dataGrid,
+            @NonNull TableQuery query
     ) {
     }
 

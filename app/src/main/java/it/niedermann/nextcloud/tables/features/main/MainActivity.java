@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.logging.Logger;
 
+import it.niedermann.nextcloud.tables.features.table.view.ViewTableFragment;
 import it.niedermann.nextcloud.tables.R;
 import it.niedermann.nextcloud.tables.database.entity.Account;
 import it.niedermann.nextcloud.tables.database.entity.Table;
@@ -150,10 +151,8 @@ public class MainActivity extends AppCompatActivity {
         mainViewModel.getCurrentTable().observe(this, accountAndTable -> applyCurrentTable(accountAndTable.account(), accountAndTable.table()));
 
         binding.toolbar.setOnClickListener(view -> {
-            if (FeatureToggle.SEARCH_IN_TABLE.enabled) {
-                throw new UnsupportedOperationException();
-            } else {
-                Toast.makeText(this, R.string.not_implemented, Toast.LENGTH_SHORT).show();
+            if (binding.fragment.getFragment() instanceof ViewTableFragment viewTableFragment) {
+                viewTableFragment.openSearch();
             }
         });
     }

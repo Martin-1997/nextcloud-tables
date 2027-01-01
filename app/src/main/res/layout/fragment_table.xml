@@ -38,6 +38,54 @@
                 android:textColor="?attr/colorOnErrorContainer" />
         </LinearLayout>
 
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/searchWrapper"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="@dimen/spacer_2x"
+            android:layout_marginVertical="@dimen/spacer_1x"
+            android:hint="@string/search_in_table"
+            android:visibility="gone"
+            app:endIconContentDescription="@string/close_search"
+            app:endIconDrawable="@drawable/baseline_clear_24"
+            app:endIconMode="custom"
+            tools:visibility="visible">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/search"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:imeOptions="actionSearch"
+                android:inputType="text"
+                android:maxLines="1" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <HorizontalScrollView
+            android:id="@+id/activeQueryWrapper"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingHorizontal="@dimen/spacer_2x"
+            android:scrollbars="none"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/activeQuery"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                app:singleLine="true" />
+        </HorizontalScrollView>
+
+        <TextView
+            android:id="@+id/noMatches"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:padding="@dimen/spacer_2x"
+            android:text="@string/no_matching_rows"
+            android:visibility="gone"
+            tools:visibility="visible" />
+
         <com.evrencoskun.tableview.TableView
             android:id="@+id/tableView"
             android:layout_width="match_parent"

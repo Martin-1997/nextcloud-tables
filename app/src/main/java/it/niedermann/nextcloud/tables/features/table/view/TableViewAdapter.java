@@ -14,6 +14,8 @@ import com.evrencoskun.tableview.adapter.recyclerview.holder.AbstractViewHolder;
 
 import java.util.List;
 
+import java.util.Objects;
+import it.niedermann.nextcloud.tables.database.model.SortRule;
 import it.niedermann.nextcloud.tables.database.entity.Account;
 import it.niedermann.nextcloud.tables.database.entity.Column;
 import it.niedermann.nextcloud.tables.database.model.EDataType;
@@ -35,6 +37,9 @@ public class TableViewAdapter extends AbstractTableAdapter<FullColumn, FullRow, 
     @Nullable
     private Account account;
     private int rowCount = 0;
+    /// Sorting chosen by the user
+    @NonNull
+    private List<SortRule> sorting = List.of();
 
     public TableViewAdapter(@NonNull CellViewHolderFactory cellViewHolderFactory) {
         this.cellViewHolderFactory = cellViewHolderFactory;
@@ -102,7 +107,10 @@ public class TableViewAdapter extends AbstractTableAdapter<FullColumn, FullRow, 
             }
 
             if (holder instanceof ColumnHeaderViewHolder) {
-                ((ColumnHeaderViewHolder) holder).bind(fullColumn.getColumn());
+                ((ColumnHeaderViewHolder) holder).bind(fullColumn.getColumn(), sorting.stream()
+                        .filter(rule -> Objects.equals(rule.columnRemoteId(), fullColumn.getColumn().getRemoteId()))
+                        .findAny()
+                        .orElse(null));
             } else {
                 throw new IllegalArgumentException("Unknown view holder type " + holder);
             }
@@ -152,7 +160,10 @@ public class TableViewAdapter extends AbstractTableAdapter<FullColumn, FullRow, 
                             @Nullable List<FullColumn> columnHeaderItems,
                             @Nullable List<FullRow> rowHeaderItems,
                             @Nullable List<List<FullData>> cellItems,
-                            int rowCount) {
+                            int rowCount,
+                            @NonNull List<SortRule> sorting) {
+        // Must be available before the headers are bound
+        this.sorting = sorting;
         super.setAllItems(columnHeaderItems, rowHeaderItems, cellItems);
         this.account = account;
         this.rowCount = rowCount;

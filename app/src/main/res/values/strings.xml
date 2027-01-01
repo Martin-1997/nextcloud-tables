@@ -218,4 +218,19 @@
     <string name="relation_target_not_available">The linked table or view is not available on this device.</string>
     <string name="relation_unknown_row">Unknown row (%1$d)</string>
     <string name="column_settings_incomplete">Please fill in all settings of the column.</string>
+    <string name="search_in_table">Search in this table</string>
+    <string name="close_search">Close search</string>
+    <string name="no_matching_rows">No rows match your search and filters.</string>
+    <string name="filter_column">Filter</string>
+    <string name="filter_item">Filter \"%1$s\"</string>
+    <string name="filter_condition">Condition</string>
+    <string name="filter_value">Value</string>
+    <string name="filter_days">Number of days</string>
+    <string name="filter_apply">Apply</string>
+    <string name="filter_format">Example: %1$s</string>
+    <string name="filter_invalid_value">This value can not be used for this column.</string>
+    <string name="sorted_ascending">Sorted ascending</string>
+    <string name="sorted_descending">Sorted descending</string>
+    <string name="unknown_column">Unknown column</string>
+    <string name="column_not_synchronized">This column has to be synchronized first.</string>
 </resources>

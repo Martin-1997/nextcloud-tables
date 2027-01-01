@@ -10,7 +10,6 @@ public enum FeatureToggle {
     CREATE_COLUMN(true),
     DELETE_COLUMN(true),
     SHARE_TABLE(BuildConfig.DEBUG),
-    SEARCH_IN_TABLE(false),
     ;
 
     public final boolean enabled;
