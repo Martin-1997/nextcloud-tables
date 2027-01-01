@@ -143,7 +143,7 @@ class TableSyncAdapter extends AbstractSyncAdapter<Account> {
             final var body = response.body();
 
             if (body == null || body.ocs() == null || body.ocs().data() == null) {
-                throwError(new NullPointerException("Pushing changes for table " + entity + " was successful, but response body was empty"));
+                throwError(new NullPointerException("Pushing changes for table " + entity.getId() + " was successful, but response body was empty"));
             }
 
             assert body != null;
@@ -155,7 +155,7 @@ class TableSyncAdapter extends AbstractSyncAdapter<Account> {
             return runAsync(() -> db.getTableDao().update(entity), db.getSyncWriteExecutor());
 
         } else {
-            serverErrorHandler.responseToException(response, "Could not push local changes for table " + entity, false).ifPresent(this::throwError);
+            serverErrorHandler.responseToException(response, "Could not push local changes for table " + entity.getId(), false).ifPresent(this::throwError);
             return completedFuture(null);
         }
     }
@@ -200,7 +200,7 @@ class TableSyncAdapter extends AbstractSyncAdapter<Account> {
                         return runAsync(() -> db.getTableDao().delete(entity), db.getSyncWriteExecutor());
 
                     } else {
-                        serverErrorHandler.responseToException(response, "Could not delete table " + entity, false).ifPresent(this::throwError);
+                        serverErrorHandler.responseToException(response, "Could not delete table " + entity.getRemoteId(), false).ifPresent(this::throwError);
                         return completedFuture(null);
                     }
                 }, workExecutor);

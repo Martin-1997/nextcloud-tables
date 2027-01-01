@@ -74,7 +74,7 @@ class ViewSyncAdapter extends AbstractSyncAdapter<Account> {
     private CompletableFuture<Void> create(@NonNull Account account, @NonNull SavedView view, long tableRemoteId) {
         return requestHelper.executeTablesV1Request(account, api -> api.createView(tableRemoteId, new CreateViewRequestV1Dto(view.getTitle(), view.getEmoji())))
                 .thenComposeAsync(response -> {
-                    throwIfFailed(response, "Could not create view " + view);
+                    throwIfFailed(response, "Could not create view " + view.getId());
                     view.setRemoteId(requireNonNull(requireNonNull(response.body()).remoteId()));
                     // All other properties are pushed as update. If this fails, the view must not be created again.
                     return runAsync(() -> db.getSavedViewDao().update(view), db.getSyncWriteExecutor());
@@ -91,7 +91,7 @@ class ViewSyncAdapter extends AbstractSyncAdapter<Account> {
                             : api.unsetFavorite(ENodeTypeV2Dto.VIEW.id, remoteId))
                     .thenComposeAsync(v -> view.hasManagePermission()
                             ? requestHelper.executeTablesV1Request(account, api -> api.updateView(remoteId, viewMapper.toUpdateRequest(view)))
-                            .thenAcceptAsync(response -> throwIfFailed(response, "Could not update view " + view), workExecutor)
+                            .thenAcceptAsync(response -> throwIfFailed(response, "Could not update view " + remoteId), workExecutor)
                             : completedFuture(null), workExecutor)
                     .thenRunAsync(() -> {
                         // Might have been edited again in the meantime
@@ -112,7 +112,7 @@ class ViewSyncAdapter extends AbstractSyncAdapter<Account> {
                 : requestHelper.executeTablesV1Request(account, api -> api.deleteView(view.getRemoteId()))
                 .thenAcceptAsync(response -> {
                     if (response.code() != 404) {
-                        throwIfFailed(response, "Could not delete view " + view);
+                        throwIfFailed(response, "Could not delete view " + view.getRemoteId());
                     }
                 }, workExecutor))
                 .thenRunAsync(() -> db.getSavedViewDao().delete(view), db.getSyncWriteExecutor()));

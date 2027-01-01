@@ -18,7 +18,15 @@ dependencyResolutionManagement {
         }
         google()
         mavenCentral()
-        maven { url "https://jitpack.io" }
+        maven {
+            url "https://jitpack.io"
+            content {
+                // Everything else has to be provided by the repositories above
+                includeGroupByRegex "com\\.github\\.stefan-niedermann.*"
+                includeGroupByRegex "com\\.github\\.nextcloud.*"
+                includeGroup "com.github.evrencoskun"
+            }
+        }
     }
 }
 rootProject.name = "Nextcloud Tables"

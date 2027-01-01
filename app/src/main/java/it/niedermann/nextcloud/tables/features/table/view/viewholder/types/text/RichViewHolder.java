@@ -38,6 +38,7 @@ public class RichViewHolder extends CellViewHolder {
                 .map(str -> HtmlCompat.fromHtml(str, 0))
                 .orElse(null);
 
+        binding.rich.setAllowedServer(account.getUrl());
         binding.rich.setMaxWidth(maxWidth);
         binding.rich.setMarkdownString(value);
         binding.rich.getLayoutParams().width = LinearLayout.LayoutParams.WRAP_CONTENT;

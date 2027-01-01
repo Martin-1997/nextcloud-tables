@@ -60,7 +60,7 @@ class SearchProviderSyncAdapter extends AbstractPullOnlySyncAdapter {
                         yield searchProviderMapper.toEntityList(body.ocs().data());
                     }
                     default -> {
-                        final var exception = serverErrorHandler.responseToException(response, "Could not fetch " + SearchProvider.class.getSimpleName() + " for " + entity.getAccountName(), true);
+                        final var exception = serverErrorHandler.responseToException(response, "Could not fetch " + SearchProvider.class.getSimpleName(), true);
 
                         exception.ifPresent(this::throwError);
 

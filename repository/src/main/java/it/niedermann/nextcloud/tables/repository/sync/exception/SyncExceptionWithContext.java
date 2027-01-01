@@ -8,6 +8,10 @@ import java.util.Arrays;
 import java.util.Map;
 import java.util.concurrent.CompletionException;
 
+import it.niedermann.nextcloud.tables.database.entity.AbstractEntity;
+import it.niedermann.nextcloud.tables.database.entity.AbstractRemoteEntity;
+import it.niedermann.nextcloud.tables.database.entity.Account;
+
 public abstract class SyncExceptionWithContext extends CompletionException implements Serializable {
 
     public SyncExceptionWithContext(@Nullable Throwable cause) {
@@ -19,20 +23,33 @@ public abstract class SyncExceptionWithContext extends CompletionException imple
     public String getMessage() {
         final var sb = new StringBuilder("\n")
                 .append("\n")
-                .append("\uD83D\uDEA8  Remove sensitive data before pasting into issues:\n")
-                .append("\n")
-                .append("┌── Start personal data ────────────────────────────────────────────────────────\n")
+                .append("┌── Context ────────────────────────────────────────────────────────────────────\n")
                 .append("│\n");
 
         for (final var entry : getAttributes().entrySet()) {
-            sb.append("│   ").append(entry.getKey()).append(": ").append(entry.getValue()).append("\n");
+            sb.append("│   ").append(entry.getKey()).append(": ").append(describe(entry.getValue())).append("\n");
         }
 
         return sb
                 .append("│\n")
-                .append("└── End personal data ──────────────────────────────────────────────────────────\n")
+                .append("└───────────────────────────────────────────────────────────────────────────────\n")
                 .append("\n")
                 .toString();
+    }
+
+    /// Error reports are often pasted into public issues. Therefore they must neither contain names nor the content of tables.
+    @NonNull
+    private static String describe(@Nullable Serializable value) {
+        if (value instanceof Account account) {
+            return "id=" + account.getId() + ", tablesVersion=" + account.getTablesVersion() + ", nextcloudVersion=" + account.getNextcloudVersion();
+        } else if (value instanceof AbstractRemoteEntity entity) {
+            return "id=" + entity.getId() + ", remoteId=" + entity.getRemoteId() + ", status=" + entity.getStatus();
+        } else if (value instanceof AbstractEntity entity) {
+            return "id=" + entity.getId();
+        } else if (value instanceof Number || value instanceof Enum<?>) {
+            return value.toString();
+        }
+        return "(hidden)";
     }
 
     @NonNull

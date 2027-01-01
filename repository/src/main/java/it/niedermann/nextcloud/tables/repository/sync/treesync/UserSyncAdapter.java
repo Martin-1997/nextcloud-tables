@@ -32,7 +32,7 @@ class UserSyncAdapter extends AbstractPullOnlySyncAdapter {
                         yield account;
                     }
                     default -> {
-                        final var exception = serverErrorHandler.responseToException(response, "Could not fetch user " + account.getUserName(), true);
+                        final var exception = serverErrorHandler.responseToException(response, "Could not fetch user", true);
 
                         if (exception.isPresent()) {
                             throw new CompletionException(exception.get());

@@ -170,8 +170,8 @@ public abstract class TablesDatabase extends RoomDatabase {
                         new Migration_2_3(),
                         new Migration_5_6()
                 )
+                // Deliberately no fallback for upgrades: Changes which are not synchronized yet must never be deleted
                 .fallbackToDestructiveMigrationOnDowngrade(true)
-                .fallbackToDestructiveMigration(true)
                 .build();
     }
 

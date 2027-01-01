@@ -87,7 +87,7 @@ class CapabilitiesSyncAdapter extends AbstractPullOnlySyncAdapter {
                         yield Optional.of(entity);
                     }
                     default -> {
-                        final var exception = serverErrorHandler.responseToException(response, "Could not fetch capabilities for " + entity.getAccountName(), true);
+                        final var exception = serverErrorHandler.responseToException(response, "Could not fetch capabilities", true);
 
                         exception.ifPresent(this::throwError);
 
