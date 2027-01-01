@@ -6,6 +6,9 @@ import static java.util.concurrent.CompletableFuture.supplyAsync;
 import static java.util.function.Predicate.not;
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
+import java.util.function.Consumer;
+import it.niedermann.nextcloud.tables.database.entity.SavedView;
+import it.niedermann.nextcloud.tables.repository.query.ViewProcessor;
 import android.content.Context;
 import android.util.Range;
 
@@ -60,6 +63,7 @@ public class TablesRepository extends AbstractRepository {
 
     private final Logger logger = Logger.getLogger(TablesRepository.class.getSimpleName());
     private final RowSorter rowSorter = new RowSorter();
+    private final ViewProcessor viewProcessor = new ViewProcessor();
     private final RowStore rowStore;
 
     @MainThread
@@ -132,6 +136,111 @@ public class TablesRepository extends AbstractRepository {
                             .sorted()
                             .toList(), fullTable.getColumns(), fullTable.getTable().getSort()));
                 });
+    }
+
+    /// @param viewId `null` to display the table itself
+    /// @return emits `null` if the view does not exist anymore
+    @MainThread
+    public LiveData<FullTable> getFullTable$(long tableId, @Nullable Long viewId, @NonNull Range<Long> rowPositions) {
+        final var fullTable$ = getFullTable$(tableId, rowPositions);
+        return viewId == null
+                ? fullTable$
+                : new ReactiveLiveData<>(fullTable$)
+                .combineWith(() -> getNotDeletedView$(viewId))
+                .map(args -> args.first == null || args.second == null
+                        ? null
+                        : viewProcessor.apply(args.first, args.second), workExecutor);
+    }
+
+    @MainThread
+    public LiveData<List<SavedView>> getNotDeletedViews$(@NonNull Account account) {
+        return new ReactiveLiveData<>(db.getSavedViewDao().getAllNotDeleted$(account.getId()))
+                .distinctUntilChanged();
+    }
+
+    @MainThread
+    public LiveData<SavedView> getNotDeletedView$(long id) {
+        return new ReactiveLiveData<>(db.getSavedViewDao().getNotDeleted$(id))
+                .distinctUntilChanged();
+    }
+
+    @AnyThread
+    @NonNull
+    public CompletableFuture<Void> createView(@NonNull Account account, @NonNull Table table, @NonNull SavedView view) {
+        return runAsync(() -> {
+            if (!table.hasManagePermission()) {
+                throw new CompletionException(new InsufficientPermissionException(EPermissionV2Dto.MANAGE));
+            }
+
+            view.setAccountId(account.getId());
+            view.setTableId(table.getId());
+            view.setStatus(DBStatus.LOCAL_EDITED);
+            db.runInTransaction(() -> {
+                view.setId(db.getSavedViewDao().insert(view));
+                db.getAccountDao().updateCurrentTable(account.getId(), table.getId(), view.getId());
+            });
+        }, db.getUserInteractionWriteExecutor())
+                .thenRunAsync(() -> this.schedulePush(account), workExecutor);
+    }
+
+    @AnyThread
+    @NonNull
+    public CompletableFuture<Void> updateView(@NonNull Account account, @NonNull SavedView view) {
+        return runAsync(() -> {
+            if (!view.hasManagePermission()) {
+                throw new CompletionException(new InsufficientPermissionException(EPermissionV2Dto.MANAGE));
+            }
+
+            saveView(view.getId(), stored -> {
+                stored.setTitle(view.getTitle());
+                stored.setEmoji(view.getEmoji());
+                stored.setColumns(view.getColumns());
+                stored.setFilter(view.getFilter());
+                stored.setSort(view.getSort());
+            });
+        }, db.getUserInteractionWriteExecutor())
+                .thenRunAsync(() -> this.schedulePush(account), workExecutor);
+    }
+
+    /// Everybody can have own favorites, this does not need any permission
+    @AnyThread
+    @NonNull
+    public CompletableFuture<Void> setViewFavorite(@NonNull Account account, long viewId, boolean favorite) {
+        return runAsync(() -> saveView(viewId, view -> view.setFavorite(favorite)), db.getUserInteractionWriteExecutor())
+                .thenRunAsync(() -> this.schedulePush(account), workExecutor);
+    }
+
+    /// The view might have been synchronized while it was displayed, so only changed properties must be overwritten.
+    private void saveView(long viewId, @NonNull Consumer<SavedView> change) {
+        db.runInTransaction(() -> {
+            final var stored = db.getSavedViewDao().get(viewId);
+            if (stored != null && stored.getStatus() != DBStatus.LOCAL_DELETED) {
+                change.accept(stored);
+                stored.setStatus(DBStatus.LOCAL_EDITED);
+                db.getSavedViewDao().update(stored);
+            }
+        });
+    }
+
+    @AnyThread
+    @NonNull
+    public CompletableFuture<Void> deleteView(@NonNull Account account, @NonNull SavedView view) {
+        return runAsync(() -> {
+            if (!view.hasManagePermission()) {
+                throw new CompletionException(new InsufficientPermissionException(EPermissionV2Dto.MANAGE));
+            }
+
+            db.runInTransaction(() -> {
+                final var stored = db.getSavedViewDao().get(view.getId());
+                if (stored != null) {
+                    stored.setStatus(DBStatus.LOCAL_DELETED);
+                    db.getSavedViewDao().update(stored);
+                }
+                db.getAccountDao().resetMissingCurrentView(account.getId());
+                db.getAccountDao().guessCurrentTable(account.getId());
+            });
+        }, db.getUserInteractionWriteExecutor())
+                .thenRunAsync(() -> this.schedulePush(account), workExecutor);
     }
 
     @AnyThread
@@ -390,53 +499,16 @@ public class TablesRepository extends AbstractRepository {
                                              @NonNull Table table,
                                              @NonNull Row row,
                                              @NonNull Collection<FullData> fullDataSet) {
-        return supplyAsync(() -> {
+        return runAsync(() -> {
 
-            if (!table.hasManagePermission()) {
+            if (!table.hasCreatePermission()) {
                 throw new CompletionException(new InsufficientPermissionException(EPermissionV2Dto.CREATE));
             }
 
-            row.setStatus(DBStatus.LOCAL_EDITED);
             row.setAccountId(account.getId());
+            rowStore.createLocalRow(row, fullDataSet);
 
-            return row;
-
-        }, workExecutor)
-                .thenApplyAsync(db.getRowDao()::insert, db.getUserInteractionWriteExecutor())
-                .thenAcceptAsync(row::setId, workExecutor)
-                .thenRunAsync(() -> {
-
-                    for (final var fullData : fullDataSet) {
-                        // In case of cloning
-                        fullData.getData().setId(0L);
-                        fullData.getData().setRowId(row.getId());
-                        final var insertedDataId = db.getDataDao().insert(fullData.getData());
-                        fullData.getData().setId(insertedDataId);
-
-                        if (fullData.getDataType().hasLinkValue()) {
-
-                            Optional.ofNullable(fullData.getLinkValueWithProviderRemoteId())
-                                    .map(LinkValueWithProviderId::getLinkValue)
-                                    .map(linkValue -> {
-                                        linkValue.setDataId(insertedDataId);
-                                        return linkValue;
-                                    })
-                                    .ifPresent(db.getLinkValueDao()::insertLinkValueAndUpdateData);
-
-                        }
-
-                        if (fullData.getDataType().hasSelectionOptions()) {
-
-                            for (final var selectionOption : fullData.getSelectionOptions()) {
-                                final var crossRef = new DataSelectionOptionCrossRef(insertedDataId, selectionOption.getId());
-                                db.getDataSelectionOptionCrossRefDao().upsert(crossRef);
-                            }
-
-                        }
-                    }
-                    logger.info("PERF :: " + "Adding row " + row.getId());
-
-                }, db.getUserInteractionWriteExecutor())
+        }, db.getUserInteractionWriteExecutor())
                 .thenApplyAsync(v -> account, workExecutor)
                 .thenAcceptAsync(this::schedulePush, workExecutor);
     }
@@ -565,6 +637,15 @@ public class TablesRepository extends AbstractRepository {
                 Optional.ofNullable(db.getTableDao().getTable(table.getId())).map(Table::getColumnOrder).orElse(null)), db.getUserInteractionReadExecutor());
     }
 
+    /// @param view `null` to get all columns of the table
+    @AnyThread
+    @NonNull
+    public CompletableFuture<List<FullColumn>> getNotDeletedColumns(@NonNull Table table, @Nullable SavedView view) {
+        return view == null
+                ? getNotDeletedColumns(table)
+                : getNotDeletedColumns(table).thenApplyAsync(columns -> ViewProcessor.getColumns(columns, view), workExecutor);
+    }
+
     @AnyThread
     public CompletableFuture<Map<Long, FullData>> getRawColumnIdAndFullData(long rowId) {
         return supplyAsync(() -> db.getDataDao().getColumnIdAndFullData(rowId), db.getUserInteractionReadExecutor());
@@ -580,7 +661,7 @@ public class TablesRepository extends AbstractRepository {
     @NonNull
     public CompletableFuture<List<RelationTarget>> getRelationTargets(@NonNull Account account) {
         return supplyAsync(() -> db.getTableDao().getTablesWithReadPermission(account.getId()).stream()
-                .filter(table -> table.getRemoteId() != null && table.getStatus() != DBStatus.LOCAL_DELETED)
+                .filter(table -> !table.isViewOnly() && table.getRemoteId() != null && table.getStatus() != DBStatus.LOCAL_DELETED)
                 .map(table -> new RelationTarget(table, db.getColumnDao().getNotDeletedColumns(table.getId()).stream()
                         .map(FullColumn::getColumn)
                         .filter(column -> column.getRemoteId() != null && column.getDataType() != EDataType.UNKNOWN)

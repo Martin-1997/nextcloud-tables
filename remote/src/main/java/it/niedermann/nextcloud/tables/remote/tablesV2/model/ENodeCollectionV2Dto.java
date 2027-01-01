@@ -4,6 +4,7 @@ import androidx.annotation.NonNull;
 
 public enum ENodeCollectionV2Dto {
     TABLES("tables"),
+    VIEWS("views"),
     ;
 
     private final String nodeCollection;

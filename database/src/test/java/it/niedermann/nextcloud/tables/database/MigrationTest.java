@@ -86,6 +86,30 @@ public class MigrationTest {
         db.close();
     }
 
+    @Test
+    public void from10To11_keepsTablesRowsAndTheCurrentTable() throws IOException {
+        final var name = "migration-10-11.sqlite";
+
+        try (final var old = createDatabase(name, 10)) {
+            old.execSQL("PRAGMA foreign_keys = OFF");
+            insert(old, "Account", "id, accountName, color, nextcloudVersion, currentTable", "1, 'alice', 0, NULL, 1");
+            insert(old, "Table", "id, accountId, remoteId, title, isShared, `read`, `create`, `update`, `delete`, manage", "1, 1, 10, 'Tasks', 0, 1, 1, 1, 1, 1");
+            insert(old, "Row", "id, accountId, tableId, remoteId, status", "1, 1, 1, NULL, 'LOCAL_EDITED'");
+        }
+
+        final var db = TablesDatabase.create(context, name);
+        final var table = runAsync(() -> db.getTableDao().getTable(1));
+        assertEquals("Tasks", table.getTitle());
+        assertFalse(table.isViewOnly());
+        final var account = runAsync(() -> db.getAccountDao().getAccountById(1));
+        assertEquals(Long.valueOf(1), account.getCurrentTable());
+        assertNull(account.getCurrentView());
+        final var row = runAsync(() -> db.getRowDao().get(1));
+        assertNull(row.getCreatedInView());
+        assertEquals(List.of(), runAsync(() -> db.getSavedViewDao().getByTable(1)));
+        db.close();
+    }
+
     private <T> T runAsync(java.util.function.Supplier<T> supplier) {
         return java.util.concurrent.CompletableFuture.supplyAsync(supplier).join();
     }

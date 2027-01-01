@@ -73,6 +73,7 @@ public interface AccountDao extends GenericDao<Account> {
                FROM `Table` t
                WHERE t.accountId = :accountId
                AND t.status IS NOT 'LOCAL_DELETED'
+               AND t.viewOnly = 0
                ORDER BY t.lastEditAt
                LIMIT 1
             )
@@ -83,8 +84,27 @@ public interface AccountDao extends GenericDao<Account> {
 
     @Query("""
             UPDATE Account
-            SET currentTable = :tableId
+            SET currentTable = :tableId, currentView = :viewId
             WHERE id = :accountId
             """)
-    void updateCurrentTable(long accountId, Long tableId);
+    void updateCurrentTable(long accountId, Long tableId, Long viewId);
+
+    /// Displays the table if its current view is not available anymore
+    @Query("""
+            UPDATE Account
+            SET currentView = NULL, currentTable = (
+                SELECT t.id
+                FROM `Table` t
+                WHERE t.id = Account.currentTable
+                AND t.viewOnly = 0
+            )
+            WHERE id = :accountId
+            AND currentView IS NOT NULL
+            AND currentView NOT IN (
+                SELECT v.id
+                FROM SavedView v
+                WHERE v.status IS NOT 'LOCAL_DELETED'
+            )
+            """)
+    void resetMissingCurrentView(long accountId);
 }

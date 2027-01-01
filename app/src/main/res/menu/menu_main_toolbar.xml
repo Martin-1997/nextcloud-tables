@@ -8,6 +8,11 @@
         android:title="@string/choose_account"
         app:showAsAction="always" />
     <item
+        android:id="@+id/save_as_view"
+        android:orderInCategory="190"
+        android:title="@string/save_as_view"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/export_csv"
         android:orderInCategory="200"
         android:title="@string/export_csv"

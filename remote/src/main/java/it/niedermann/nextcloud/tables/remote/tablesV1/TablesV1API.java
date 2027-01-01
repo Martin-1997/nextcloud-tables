@@ -7,6 +7,10 @@ import static java.time.temporal.ChronoField.MINUTE_OF_HOUR;
 import static java.time.temporal.ChronoField.MONTH_OF_YEAR;
 import static java.time.temporal.ChronoField.YEAR;
 
+import it.niedermann.nextcloud.tables.remote.tablesV1.model.CreateShareRequestV1Dto;
+import it.niedermann.nextcloud.tables.remote.tablesV1.model.CreateViewRequestV1Dto;
+import it.niedermann.nextcloud.tables.remote.tablesV1.model.UpdateViewRequestV1Dto;
+import it.niedermann.nextcloud.tables.remote.tablesV2.model.ViewV2Dto;
 import androidx.annotation.NonNull;
 
 import com.google.gson.JsonObject;
@@ -126,4 +130,33 @@ public interface TablesV1API {
      */
     @DELETE("rows/{rowId}")
     Call<FetchRowResponseV1Dto> deleteRow(@Path("rowId") long rowId);
+
+    @POST("tables/{tableId}/views")
+    Call<ViewV2Dto> createView(@Path("tableId") long tableId,
+                               @Body @NonNull CreateViewRequestV1Dto view);
+
+    @PUT("views/{viewId}")
+    Call<ViewV2Dto> updateView(@Path("viewId") long viewId,
+                               @Body @NonNull UpdateViewRequestV1Dto view);
+
+    @DELETE("views/{viewId}")
+    Call<JsonElement> deleteView(@Path("viewId") long viewId);
+
+    /// @return like [#getRelations(long)]
+    /// @since 2.2.1
+    @GET("views/{viewId}/relations")
+    Call<JsonElement> getViewRelations(@Path("viewId") long viewId);
+
+    /// @return rows matching the filter of the view, only with the cells of its columns
+    @GET("views/{viewId}/rows")
+    Call<List<FetchRowResponseV1Dto>> getViewRows(@Path("viewId") long viewId,
+                                                  @Query("limit") int limit,
+                                                  @Query("offset") int offset);
+
+    @DELETE("views/{viewId}/rows/{rowId}")
+    Call<FetchRowResponseV1Dto> deleteViewRow(@Path("viewId") long viewId,
+                                              @Path("rowId") long rowId);
+
+    @POST("shares")
+    Call<JsonElement> createShare(@Body @NonNull CreateShareRequestV1Dto share);
 }

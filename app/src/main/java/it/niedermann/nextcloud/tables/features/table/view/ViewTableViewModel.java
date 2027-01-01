@@ -91,7 +91,7 @@ public class ViewTableViewModel extends AndroidViewModel {
                     }
 
                     return new ReactiveLiveData<>(tablesRepository.getNotDeletedTable$(account.getCurrentTable()))
-                            .flatMap(this::getFullTable$)
+                            .flatMap(table -> getFullTable$(table, account.getCurrentView()))
                             .combineWith(() -> tableQuery)
                             .map(args -> {
                                 final var query = args.second;
@@ -100,15 +100,25 @@ public class ViewTableViewModel extends AndroidViewModel {
                                         .ofNullable(fullTable)
                                         .map(this::dataToGrid)
                                         .orElseGet(Collections::emptyList);
-                                return new UiState(account, fullTable, dataGrid, fullTable == null || query == null || query.tableId() != fullTable.getTable().getId()
-                                        ? new TableQuery(fullTable == null ? 0 : fullTable.getTable().getId())
-                                        : query);
+                                return new UiState(account, fullTable, dataGrid, getQuery(fullTable, query));
                             }, queryExecutor);
                 });
     }
 
+    /// @return empty query if the given one belongs to another table or view
     @NonNull
-    public LiveData<FullTable> getFullTable$(@Nullable Table table) {
+    private static TableQuery getQuery(@Nullable FullTable fullTable, @Nullable TableQuery query) {
+        if (fullTable == null) {
+            return new TableQuery(0);
+        } else if (query != null && query.belongsTo(fullTable)) {
+            return query;
+        }
+        final var view = fullTable.getView();
+        return new TableQuery(fullTable.getTable().getId(), view == null ? null : view.getId());
+    }
+
+    @NonNull
+    public LiveData<FullTable> getFullTable$(@Nullable Table table, @Nullable Long viewId) {
         if (table == null) {
             return new MutableLiveData<>(null);
         }
@@ -124,7 +134,7 @@ public class ViewTableViewModel extends AndroidViewModel {
                         .orElse(new Range<>(0L, 0L)))
                 .flatMap(range -> {
                     tablesRepository.updateCurrentRow(table.getId(), range.getLower());
-                    return tablesRepository.getFullTable$(table.getId(), range);
+                    return tablesRepository.getFullTable$(table.getId(), viewId, range);
                 });
     }
 

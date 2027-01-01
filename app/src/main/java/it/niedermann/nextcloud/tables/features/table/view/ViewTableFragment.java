@@ -1,5 +1,8 @@
 package it.niedermann.nextcloud.tables.features.table.view;
 
+import java.util.Objects;
+import it.niedermann.nextcloud.tables.features.view.edit.EditViewActivity;
+import it.niedermann.nextcloud.tables.features.view.edit.ViewDraft;
 import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
@@ -69,6 +72,8 @@ public class ViewTableFragment extends Fragment {
     private TableQuery currentQuery = null;
     private Long lastTableId = null;
     @Nullable
+    private Long lastViewId = null;
+    @Nullable
     private ViewTableViewModel.UiState currentState = null;
 
     private final ActivityResultLauncher<String> createCsvFile = registerForActivityResult(
@@ -136,6 +141,18 @@ public class ViewTableFragment extends Fragment {
         binding.search.setText(null);
         binding.search.clearFocus();
         binding.searchWrapper.setVisibility(View.GONE);
+    }
+
+    /// Opens the editor for a new view which uses the current columns, filters and sorting
+    public void saveAsView() {
+        final var fullTable = Optional.ofNullable(currentState).map(ViewTableViewModel.UiState::currentFullTable).orElse(null);
+        if (binding == null || fullTable == null) {
+            Toast.makeText(requireContext(), R.string.export_no_table, Toast.LENGTH_SHORT).show();
+        } else if (!fullTable.getTable().hasManagePermission()) {
+            Toast.makeText(requireContext(), R.string.view_manage_permission_required, Toast.LENGTH_LONG).show();
+        } else {
+            startActivity(EditViewActivity.createIntent(requireContext(), currentState.account(), fullTable.getTable(), ViewDraft.createView(fullTable, currentState.query())));
+        }
     }
 
     /// Lets the user save or share the displayed rows
@@ -209,7 +226,7 @@ public class ViewTableFragment extends Fragment {
 
     /// @param query belongs to the displayed rows and might be older than [#currentQuery]
     private void applyQuery(@NonNull FullTable fullTable, @NonNull TableQuery query) {
-        if (currentQuery == null || currentQuery.tableId() != query.tableId()) {
+        if (currentQuery == null || currentQuery.tableId() != query.tableId() || !Objects.equals(currentQuery.viewId(), query.viewId())) {
             currentQuery = query;
             binding.search.setText(query.search());
             binding.searchWrapper.setVisibility(query.search().isEmpty() ? View.GONE : View.VISIBLE);
@@ -262,6 +279,7 @@ public class ViewTableFragment extends Fragment {
             adapter.setAllItems(state.account(), Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), 0, List.of());
             binding.tableView.setTableViewListener(null);
             lastTableId = null;
+            lastViewId = null;
             currentQuery = null;
             binding.searchWrapper.setVisibility(View.GONE);
             binding.activeQueryWrapper.setVisibility(View.GONE);
@@ -278,7 +296,9 @@ public class ViewTableFragment extends Fragment {
         final int columnPosition;
         final int columnOffset;
 
-        if (lastTableId != null && lastTableId == fullTable.getTable().getId()) {
+        final var view = fullTable.getView();
+        final var viewId = view == null ? null : view.getId();
+        if (lastTableId != null && lastTableId == fullTable.getTable().getId() && Objects.equals(lastViewId, viewId)) {
             rowPosition = binding.tableView.getCellLayoutManager().findFirstVisibleItemPosition();
             final var firstRowView = binding.tableView.getCellLayoutManager().getChildAt(0);
             rowOffset = (firstRowView != null) ? firstRowView.getTop() : 0;
@@ -292,6 +312,7 @@ public class ViewTableFragment extends Fragment {
             columnPosition = 0;
             columnOffset = 0;
             lastTableId = fullTable.getTable().getId();
+            lastViewId = viewId;
         }
 
         // Workaround for https://github.com/stefan-niedermann/nextcloud-tables/issues/16
@@ -337,7 +358,7 @@ public class ViewTableFragment extends Fragment {
                     return;
                 }
 
-                startActivity(EditRowActivity.createEditIntent(requireContext(), state.account(), fullTable.getTable(), row.getRow()));
+                startActivity(EditRowActivity.createEditIntent(requireContext(), state.account(), fullTable.getTable(), view, row.getRow()));
             }
 
             @Override
@@ -379,10 +400,10 @@ public class ViewTableFragment extends Fragment {
                     }
 
                     if (item.getItemId() == R.id.edit_row) {
-                        startActivity(EditRowActivity.createEditIntent(requireContext(), state.account(), fullTable.getTable(), row.getRow()));
+                        startActivity(EditRowActivity.createEditIntent(requireContext(), state.account(), fullTable.getTable(), view, row.getRow()));
 
                     } else if (item.getItemId() == R.id.duplicate_row) {
-                        startActivity(EditRowActivity.createDuplicateIntent(requireContext(), state.account(), fullTable.getTable(), row.getRow()));
+                        startActivity(EditRowActivity.createDuplicateIntent(requireContext(), state.account(), fullTable.getTable(), view, row.getRow()));
 
                     } else if (item.getItemId() == R.id.delete_row) {
                         new MaterialAlertDialogBuilder(requireContext())

@@ -100,6 +100,7 @@ public interface TableDao extends GenericDao<Table> {
             WHERE t.accountId = :accountId
             AND t.favorite = :favorite
             AND t.archived = :archived
+            AND t.viewOnly = 0
             AND t.status IS NOT 'LOCAL_DELETED'
             ORDER by t.createdAt
             """)
@@ -119,8 +120,25 @@ public interface TableDao extends GenericDao<Table> {
             DELETE FROM `Table`
             WHERE accountId = :accountId
             AND remoteId NOT IN (:remoteIds)
+            AND viewOnly = 0
             """)
     void deleteExcept(long accountId, Collection<Long> remoteIds);
+
+    @Query("""
+            SELECT t.*
+            FROM `Table` t
+            WHERE t.accountId = :accountId
+            AND t.viewOnly = 1
+            """)
+    List<Table> getViewOnlyTables(long accountId);
+
+    @Query("""
+            DELETE FROM `Table`
+            WHERE accountId = :accountId
+            AND viewOnly = 1
+            AND id NOT IN (SELECT v.tableId FROM SavedView v)
+            """)
+    void deleteViewOnlyTablesWithoutViews(long accountId);
 
     @Transaction
     @Query("""

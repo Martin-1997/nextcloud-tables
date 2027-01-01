@@ -120,6 +120,7 @@ dependencies {
     implementation libs.google.material
 
     // Testing
+    testImplementation libs.androidx.room.runtime
     testImplementation libs.androidx.test.core
     testImplementation libs.androidx.arch.core.testing
     testImplementation libs.junit

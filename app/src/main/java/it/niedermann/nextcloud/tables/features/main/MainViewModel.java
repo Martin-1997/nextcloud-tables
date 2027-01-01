@@ -2,6 +2,12 @@ package it.niedermann.nextcloud.tables.features.main;
 
 import static androidx.lifecycle.Transformations.switchMap;
 
+import it.niedermann.nextcloud.tables.database.entity.SavedView;
+import it.niedermann.nextcloud.tables.repository.query.ViewProcessor;
+import java.util.Collection;
+import java.util.Objects;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import android.app.Application;
 
 import androidx.annotation.AnyThread;
@@ -70,15 +76,25 @@ public class MainViewModel extends AndroidViewModel {
     public LiveData<AccountAndTable> getCurrentTable() {
         return switchMap(getCurrentAccount(), account -> {
             if (account == null) {
-                return new MutableLiveData<>(new AccountAndTable(null, null));
+                return new MutableLiveData<>(new AccountAndTable(null, null, null));
             }
 
             if (account.getCurrentTable() == null) {
-                return new MutableLiveData<>(new AccountAndTable(account, null));
+                return new MutableLiveData<>(new AccountAndTable(account, null, null));
             }
 
             return new ReactiveLiveData<>(tablesRepository.getNotDeletedTable$(account.getCurrentTable()))
-                    .map(table -> new AccountAndTable(account, table))
+                    .combineWith(() -> account.getCurrentView() == null
+                            ? new MutableLiveData<>(null)
+                            : tablesRepository.getNotDeletedView$(account.getCurrentView()))
+                    .map(args -> {
+                        final var table = args.first;
+                        final var view = args.second;
+                        if (table == null || view == null) {
+                            return new AccountAndTable(account, table == null || table.isViewOnly() ? null : table, null);
+                        }
+                        return new AccountAndTable(account, ViewProcessor.toTable(table, view), view);
+                    })
                     .tap(() -> savedStateHandle.set("isLoading", false));
         });
     }
@@ -131,25 +147,39 @@ public class MainViewModel extends AndroidViewModel {
                         result$.postValue(resultValue);
                     });
 
+                    result$.addSource(tablesRepository.getNotDeletedViews$(account), val -> {
+                        resultValue.setViews(val);
+                        result$.postValue(resultValue);
+                    });
+
                     return new ReactiveLiveData<>(result$);
                 });
     }
 
+    /// @param viewId `null` to display the table itself
     @MainThread
     @NonNull
-    public CompletableFuture<Void> setCurrentTable(@NonNull Account account, @NonNull Table table) {
-        final Long currentTableId = account.getCurrentTable();
+    public CompletableFuture<Void> setCurrentTable(@NonNull Account account, long tableId, @Nullable Long viewId) {
+        logger.info("PERF :: - setCurrentTable to " + tableId + ", account currentTableId = " + account.getCurrentTable());
 
-        logger.info("PERF :: - setCurrentTable to " + table.getId() + ", account currentTableId = " + currentTableId);
-        if (currentTableId == null || currentTableId != table.getId()) {
-            savedStateHandle.set("isLoading", true);
-            logger.info("PERF :: --- setCurrentTable to " + table.getId());
-            return accountRepository.setCurrentTable(account.getId(), table.getId());
-        } else {
+        if (Objects.equals(account.getCurrentTable(), tableId) && Objects.equals(account.getCurrentView(), viewId)) {
             logger.info("PERF :: --- skipped");
+            return CompletableFuture.completedFuture(null);
         }
 
-        return CompletableFuture.completedFuture(null);
+        savedStateHandle.set("isLoading", true);
+        logger.info("PERF :: --- setCurrentTable to " + tableId);
+        return accountRepository.setCurrentTable(account.getId(), tableId, viewId);
+    }
+
+    @NonNull
+    public CompletableFuture<Void> toggleFavorite(@NonNull Account account, @NonNull SavedView view) {
+        return tablesRepository.setViewFavorite(account, view.getId(), !view.isFavorite());
+    }
+
+    @NonNull
+    public CompletableFuture<Void> deleteView(@NonNull Account account, @NonNull SavedView view) {
+        return tablesRepository.deleteView(account, view);
     }
 
     @AnyThread
@@ -174,7 +204,9 @@ public class MainViewModel extends AndroidViewModel {
 
     public record AccountAndTable(
             @Nullable Account account,
-            @Nullable Table table
+            /// has the title and permissions of the view, if there is one
+            @Nullable Table table,
+            @Nullable SavedView view
     ) {
     }
 
@@ -187,6 +219,8 @@ public class MainViewModel extends AndroidViewModel {
         private final List<Table> tables = new ArrayList<>();
         @NonNull
         private final List<Table> archived = new ArrayList<>();
+        @NonNull
+        private final List<SavedView> views = new ArrayList<>();
 
         public TablesPerAccount(@NonNull Account account) {
             this.account = account;
@@ -215,6 +249,31 @@ public class MainViewModel extends AndroidViewModel {
         public void setTables(@NonNull List<Table> tables) {
             this.tables.clear();
             this.tables.addAll(tables);
+        }
+
+        public void setViews(@NonNull List<SavedView> views) {
+            this.views.clear();
+            this.views.addAll(views);
+        }
+
+        @NonNull
+        public List<SavedView> getViews(@NonNull Table table) {
+            return views.stream().filter(view -> view.getTableId() == table.getId()).toList();
+        }
+
+        @NonNull
+        public List<SavedView> getFavoriteViews() {
+            return views.stream().filter(SavedView::isFavorite).toList();
+        }
+
+        /// @return views whose table is not accessible and therefore not part of the navigation
+        @NonNull
+        public List<SavedView> getViewsWithoutTable() {
+            final var tableIds = Stream.of(favorites, tables, archived)
+                    .flatMap(Collection::stream)
+                    .map(Table::getId)
+                    .collect(Collectors.toSet());
+            return views.stream().filter(view -> !tableIds.contains(view.getTableId())).toList();
         }
 
         @NonNull

@@ -3,6 +3,7 @@ package it.niedermann.nextcloud.tables.features.row;
 import static java.util.function.Predicate.not;
 import static java.util.stream.Collectors.toUnmodifiableList;
 
+import it.niedermann.nextcloud.tables.database.entity.SavedView;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
@@ -57,10 +58,13 @@ public class EditRowActivity extends AppCompatActivity {
 
     private static final String KEY_ACCOUNT = "account";
     private static final String KEY_TABLE = "table";
+    private static final String KEY_VIEW = "view";
     private static final String KEY_ROW = "row";
     private static final String KEY_DUPLICATE = "duplicate";
     private Account account;
     private Table table;
+    @Nullable
+    private SavedView view;
     private Row row;
     private boolean duplicate;
     private EditRowViewModel editRowViewModel;
@@ -86,6 +90,7 @@ public class EditRowActivity extends AppCompatActivity {
 
         this.account = (Account) intent.getSerializableExtra(KEY_ACCOUNT);
         this.table = (Table) intent.getSerializableExtra(KEY_TABLE);
+        this.view = (SavedView) intent.getSerializableExtra(KEY_VIEW);
         this.row = (Row) intent.getSerializableExtra(KEY_ROW);
         this.duplicate = intent.getBooleanExtra(KEY_DUPLICATE, false);
 
@@ -135,7 +140,7 @@ public class EditRowActivity extends AppCompatActivity {
             getOnBackPressedDispatcher().addCallback(this, callback);
         }
 
-        editRowViewModel.getNotDeletedColumns(table)
+        editRowViewModel.getEditableColumns(table, view)
                 .thenComposeAsync(columns -> {
                     binding.columns.removeAllViews();
                     editors.clear();
@@ -259,7 +264,7 @@ public class EditRowActivity extends AppCompatActivity {
                 .collect(toUnmodifiableList());
 
         final var futureResult = duplicate || row == null
-                ? editRowViewModel.createRow(account, table, editorData)
+                ? editRowViewModel.createRow(account, table, view, editorData)
                 : editRowViewModel.updateRow(account, table, row, editorData);
 
         futureResult.whenCompleteAsync((result, exception) -> {
@@ -297,22 +302,24 @@ public class EditRowActivity extends AppCompatActivity {
 
     public static Intent createAddIntent(@NonNull Context context,
                                          @NonNull Account account,
-                                         @NonNull Table table) {
+                                         @NonNull Table table,
+                                         @Nullable SavedView view) {
         return new Intent(context, EditRowActivity.class)
                 .putExtra(KEY_ACCOUNT, account)
-                .putExtra(KEY_TABLE, table);
+                .putExtra(KEY_TABLE, table)
+                .putExtra(KEY_VIEW, view);
     }
 
-    public static Intent createEditIntent(@NonNull Context context, @NonNull Account account, @NonNull Table table, @NonNull Row row) {
-        return createAddIntent(context, account, table)
+    public static Intent createEditIntent(@NonNull Context context, @NonNull Account account, @NonNull Table table, @Nullable SavedView view, @NonNull Row row) {
+        return createAddIntent(context, account, table, view)
                 .putExtra(KEY_ROW, row);
     }
 
     /**
      * If {@param duplicate} is <code>true</code>, it will open the activity in edit mode prepopulating the information from the given {@param row}.
      */
-    public static Intent createDuplicateIntent(@NonNull Context context, @NonNull Account account, @NonNull Table table, @NonNull Row row) {
-        return createEditIntent(context, account, table, row)
+    public static Intent createDuplicateIntent(@NonNull Context context, @NonNull Account account, @NonNull Table table, @Nullable SavedView view, @NonNull Row row) {
+        return createEditIntent(context, account, table, view, row)
                 .putExtra(KEY_DUPLICATE, true);
     }
 }

@@ -1,5 +1,6 @@
 package it.niedermann.nextcloud.tables.util;
 
+import androidx.annotation.StringRes;
 import android.content.Context;
 
 import androidx.annotation.NonNull;
@@ -67,10 +68,26 @@ public class FilterFormatter {
     }
 
     @NonNull
-    private String getTitle(long columnRemoteId, @NonNull List<FullColumn> columns) {
+    public String getTitle(long columnRemoteId, @NonNull List<FullColumn> columns) {
         return findColumn(columnRemoteId, columns)
                 .map(column -> column.getColumn().getTitle())
-                .orElseGet(() -> context.getString(R.string.unknown_column));
+                .orElseGet(() -> context.getString(getMetaTitle(columnRemoteId)));
+    }
+
+    @StringRes
+    private static int getMetaTitle(long columnRemoteId) {
+        if (columnRemoteId == SortRule.META_ID) {
+            return R.string.meta_id;
+        } else if (columnRemoteId == SortRule.META_CREATED_BY) {
+            return R.string.meta_created_by;
+        } else if (columnRemoteId == SortRule.META_LAST_EDIT_BY) {
+            return R.string.meta_last_edit_by;
+        } else if (columnRemoteId == SortRule.META_CREATED_AT) {
+            return R.string.meta_created_at;
+        } else if (columnRemoteId == SortRule.META_LAST_EDIT_AT) {
+            return R.string.meta_last_edit_at;
+        }
+        return R.string.unknown_column;
     }
 
     @NonNull

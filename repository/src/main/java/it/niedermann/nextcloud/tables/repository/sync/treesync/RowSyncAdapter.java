@@ -8,6 +8,12 @@ import static java.util.concurrent.CompletableFuture.supplyAsync;
 import static java.util.function.Predicate.not;
 import static java.util.stream.Collectors.toMap;
 
+import java.util.Comparator;
+import java.util.Objects;
+import java.util.function.Predicate;
+import java.util.stream.Stream;
+import it.niedermann.nextcloud.tables.database.entity.SavedView;
+import it.niedermann.nextcloud.tables.remote.shared.model.DataResponseDto;
 import com.google.gson.JsonElement;
 
 import android.util.Pair;
@@ -49,6 +55,7 @@ class RowSyncAdapter extends AbstractSyncAdapter<Table> {
     private final FetchAndPutRowV1Mapper fetchRowV1Mapper;
     private final CreateRowResponseV2Mapper createRowV2Mapper;
     private final RowStore rowStore;
+    private final ViewRowsClient viewRowsClient;
 
     protected RowSyncAdapter(@NonNull SyncEnvironment environment,
                              @Nullable SyncStatusReporter reporter) {
@@ -65,6 +72,7 @@ class RowSyncAdapter extends AbstractSyncAdapter<Table> {
         this.fetchRowV1Mapper = fetchRowV1Mapper;
         this.createRowV2Mapper = createRowV2Mapper;
         this.rowStore = new RowStore(db);
+        this.viewRowsClient = new ViewRowsClient(requestHelper, serverErrorHandler, workExecutor);
     }
 
     @NonNull
@@ -86,7 +94,7 @@ class RowSyncAdapter extends AbstractSyncAdapter<Table> {
                                 final var rowId = fullRow.getRow().getId();
                                 return supplyAsync(() -> Optional.ofNullable(rowStore.prepareCreation(rowId, version)), db.getSyncReadExecutor())
                                         .thenComposeAsync(creation -> creation.isPresent()
-                                                ? pushCreation(account, version, rowId, creation.get())
+                                                ? pushCreation(account, table, version, rowId, creation.get())
                                                 : CompletableFuture.<Void>completedFuture(null), workExecutor)
                                         .handleAsync(provideDebugContext(fullRow), workExecutor);
                             }).toArray(CompletableFuture[]::new));
@@ -95,13 +103,23 @@ class RowSyncAdapter extends AbstractSyncAdapter<Table> {
 
     @NonNull
     private CompletableFuture<Void> pushCreation(@NonNull Account account,
+                                                 @NonNull Table table,
                                                  @NonNull TablesVersion version,
                                                  long rowId,
                                                  @NonNull RowStore.Creation creation) {
         final var createRowDto = createRowV2Mapper.toCreateRowV2Dto(version, creation.fullRow().getFullData());
+        final var createdInView = creation.fullRow().getRow().getCreatedInView();
         // TODO maybe preload map of table local / remote IDs?
-        return supplyAsync(() -> db.getTableDao().getRemoteId(creation.fullRow().getRow().getTableId()), db.getSyncReadExecutor())
-                .thenComposeAsync(tableRemoteId -> requestHelper.executeTablesV2Request(account, api -> api.createRow(ENodeCollectionV2Dto.TABLES, tableRemoteId, createRowDto)), workExecutor)
+        return supplyAsync(() -> table.hasCreatePermission()
+                ? null
+                : getViews(table, SavedView::hasCreatePermission)
+                // The row should appear in the view in which the user created it
+                .min(Comparator.comparing(view -> !Objects.equals(view.getId(), createdInView)))
+                .orElseThrow(() -> new IllegalStateException("There is no view which allows to create row " + rowId)), db.getSyncReadExecutor())
+                .thenComposeAsync(view -> view == null
+                        ? supplyAsync(() -> db.getTableDao().getRemoteId(table.getId()), db.getSyncReadExecutor())
+                        .thenComposeAsync(tableRemoteId -> requestHelper.executeTablesV2Request(account, api -> api.createRow(ENodeCollectionV2Dto.TABLES, tableRemoteId, createRowDto)), workExecutor)
+                        : requestHelper.executeTablesV2Request(account, api -> api.createRow(ENodeCollectionV2Dto.VIEWS, requireNonNull(view.getRemoteId()), createRowDto)), workExecutor)
                 .thenComposeAsync(response -> {
                     if (!response.isSuccessful()) {
                         serverErrorHandler.responseToException(response, "Could not push local row creations for " + rowId, false).ifPresent(this::throwError);
@@ -138,7 +156,7 @@ class RowSyncAdapter extends AbstractSyncAdapter<Table> {
                     }
 
                     return allOf(fullRowsToUpdate.stream()
-                            .map(fullRow -> pushUpdate(account, version, fullRow.getRow(), columns)
+                            .map(fullRow -> pushUpdate(account, table, version, fullRow.getRow(), columns)
                                     .handleAsync(provideDebugContext(fullRow), workExecutor))
                             .toArray(CompletableFuture[]::new));
                 }, workExecutor);
@@ -146,32 +164,76 @@ class RowSyncAdapter extends AbstractSyncAdapter<Table> {
 
     @NonNull
     private CompletableFuture<Void> pushUpdate(@NonNull Account account,
+                                               @NonNull Table table,
                                                @NonNull TablesVersion version,
                                                @NonNull Row row,
                                                @NonNull Map<Long, FullColumn> columns) {
         final var rowId = row.getId();
         final long rowRemoteId = requireNonNull(row.getRemoteId());
 
+        return getViewRemoteId(table, rowRemoteId, table.hasUpdatePermission(), SavedView::hasUpdatePermission)
+                .thenComposeAsync(viewRemoteId -> getServerRow(account, table, rowRemoteId, viewRemoteId)
+                        .thenComposeAsync(rowDto -> {
+                            if (rowDto.isEmpty()) {
+                                logger.info(() -> "------ → Row " + rowRemoteId + " has been deleted on the server");
+                                return runAsync(() -> rowStore.rowDeletedOnServer(rowId), db.getSyncWriteExecutor());
+                            }
+
+                            return supplyAsync(() -> rowStore.prepareUpdate(account.getId(), rowId, toServerValues(rowDto.get()), columns, version), db.getSyncWriteExecutor())
+                                    .thenComposeAsync(cells -> pushCells(account, rowId, rowRemoteId, viewRemoteId, cells), workExecutor);
+                        }, workExecutor), workExecutor);
+    }
+
+    /// @return views of the given table which are known to the server and grant the permission
+    @NonNull
+    private Stream<SavedView> getViews(@NonNull Table table, @NonNull Predicate<SavedView> permission) {
+        return db.getSavedViewDao().getByTable(table.getId()).stream()
+                .filter(view -> view.getRemoteId() != null)
+                .filter(permission);
+    }
+
+    /// @return remote ID of a view containing the row or `null` if the table itself can be used
+    @NonNull
+    private CompletableFuture<Long> getViewRemoteId(@NonNull Table table,
+                                                    long rowRemoteId,
+                                                    boolean permittedByTable,
+                                                    @NonNull Predicate<SavedView> permission) {
+        if (permittedByTable) {
+            return completedFuture(null);
+        }
+
+        return supplyAsync(() -> getViews(table, permission)
+                .filter(view -> view.getRowRemoteIds() == null || view.getRowRemoteIds().contains(rowRemoteId))
+                .map(SavedView::getRemoteId)
+                .findAny()
+                .orElseThrow(() -> new IllegalStateException("There is no view which allows to change row " + rowRemoteId)), db.getSyncReadExecutor());
+    }
+
+    /// @return [Optional#empty()] if the row does not exist anymore
+    @NonNull
+    private CompletableFuture<Optional<FetchRowResponseV1Dto>> getServerRow(@NonNull Account account,
+                                                                            @NonNull Table table,
+                                                                            long rowRemoteId,
+                                                                            @Nullable Long viewRemoteId) {
+        if (viewRemoteId != null && !table.hasReadPermission()) {
+            // Single rows can only be requested if the user has access to the table
+            return viewRowsClient.getRows(account, viewRemoteId)
+                    .thenApplyAsync(rows -> rows.stream()
+                            .filter(row -> Objects.equals(row.remoteId(), rowRemoteId))
+                            .findAny(), workExecutor);
+        }
+
         return requestHelper.executeTablesV1Request(account, api -> api.getRow(rowRemoteId))
-                .thenComposeAsync(response -> {
+                .thenApplyAsync(response -> {
                     if (response.code() == HTTP_NOT_FOUND) {
-                        logger.info(() -> "------ → Row " + rowRemoteId + " has been deleted on the server");
-                        return runAsync(() -> rowStore.rowDeletedOnServer(rowId), db.getSyncWriteExecutor());
+                        return Optional.empty();
                     }
 
                     if (!response.isSuccessful()) {
                         serverErrorHandler.responseToException(response, "Could not check row " + rowRemoteId + " for changes", false).ifPresent(this::throwError);
-                        return completedFuture(null);
                     }
 
-                    final var rowDto = response.body();
-
-                    if (rowDto == null) {
-                        throw new NullPointerException("Response body for row " + rowRemoteId + " was empty");
-                    }
-
-                    return supplyAsync(() -> rowStore.prepareUpdate(account.getId(), rowId, toServerValues(rowDto), columns, version), db.getSyncWriteExecutor())
-                            .thenComposeAsync(cells -> pushCells(account, rowId, rowRemoteId, cells), workExecutor);
+                    return Optional.of(requireNonNull(response.body(), "Response body for row " + rowRemoteId + " was empty"));
                 }, workExecutor);
     }
 
@@ -179,6 +241,7 @@ class RowSyncAdapter extends AbstractSyncAdapter<Table> {
     private CompletableFuture<Void> pushCells(@NonNull Account account,
                                               long rowId,
                                               long rowRemoteId,
+                                              @Nullable Long viewRemoteId,
                                               @NonNull Collection<RowStore.PushedCell> cells) {
         if (cells.isEmpty()) {
             return runAsync(() -> rowStore.updateSucceeded(rowId, cells), db.getSyncWriteExecutor());
@@ -186,7 +249,7 @@ class RowSyncAdapter extends AbstractSyncAdapter<Table> {
 
         logger.info(() -> "------ → PUT: " + cells.size() + " cells of row " + rowRemoteId);
 
-        final var updateRowDto = new UpdateRowRequestV1Dto(cells.stream().collect(toMap(
+        final var updateRowDto = new UpdateRowRequestV1Dto(viewRemoteId, cells.stream().collect(toMap(
                 RowStore.PushedCell::columnRemoteId,
                 RowStore.PushedCell::remoteValue)));
 
@@ -230,7 +293,7 @@ class RowSyncAdapter extends AbstractSyncAdapter<Table> {
                                     return runAsync(() -> db.getRowDao().delete(row), db.getSyncWriteExecutor());
 
                                 } else {
-                                    return deleteRemote(account, row);
+                                    return deleteRemote(account, table, row);
                                 }
                             });
                 }, workExecutor)
@@ -239,25 +302,28 @@ class RowSyncAdapter extends AbstractSyncAdapter<Table> {
     }
 
     @NonNull
-    private CompletableFuture<Void> deleteRemote(@NonNull Account account, @NonNull Row row) {
+    private CompletableFuture<Void> deleteRemote(@NonNull Account account, @NonNull Table table, @NonNull Row row) {
         final long remoteId = requireNonNull(row.getRemoteId());
 
-        return requestHelper.executeTablesV1Request(account, api -> api.deleteRow(remoteId))
-                .thenComposeAsync(response -> {
-                    logger.info(() -> "------ → HTTP " + response.code());
+        return getViewRemoteId(table, remoteId, table.hasDeletePermission(), SavedView::hasDeletePermission)
+                .thenComposeAsync(viewRemoteId -> requestHelper.executeTablesV1Request(account, api -> viewRemoteId == null
+                                ? api.deleteRow(remoteId)
+                                : api.deleteViewRow(viewRemoteId, remoteId))
+                        .thenComposeAsync(response -> {
+                            logger.info(() -> "------ → HTTP " + response.code());
 
-                    if (response.isSuccessful()) {
-                        return completedFuture(Optional.<Exception>empty());
-                    }
+                            if (response.isSuccessful()) {
+                                return completedFuture(Optional.<Exception>empty());
+                            }
 
-                    final var exception = serverErrorHandler.responseToException(response, "Could not delete row " + remoteId, false);
+                            final var exception = serverErrorHandler.responseToException(response, "Could not delete row " + remoteId, false);
 
-                    // The server responds with a generic HTTP 500 if the row has already been deleted by someone else
-                    return requestHelper.executeTablesV1Request(account, api -> api.getRow(remoteId))
-                            .thenApplyAsync(rowResponse -> rowResponse.code() == HTTP_NOT_FOUND
-                                    ? Optional.<Exception>empty()
-                                    : exception, workExecutor);
-                }, workExecutor)
+                            // The server responds with a generic HTTP 500 if the row has already been deleted by someone else
+                            return getServerRow(account, table, remoteId, viewRemoteId)
+                                    .handleAsync((serverRow, t) -> t == null && serverRow.isEmpty()
+                                            ? Optional.<Exception>empty()
+                                            : exception, workExecutor);
+                        }, workExecutor), workExecutor)
                 .thenAcceptAsync(exception -> {
                     exception.ifPresent(this::throwError);
                     db.getRowDao().delete(row);
@@ -274,11 +340,13 @@ class RowSyncAdapter extends AbstractSyncAdapter<Table> {
                 db.getColumnDao().getNotDeletedSelectionOptions(table.getId()),
                 db.getRowDao().getIdsOfPushedRows(table.getId())
         ), db.getSyncReadExecutor())
-                .thenComposeAsync(knownState -> fetchAndPersistRows(
+                .thenComposeAsync(knownState -> (table.isViewOnly()
+                        ? fetchAndPersistRowsOfViews(account, table, knownState.columns(), knownState.selectionOptions())
+                        : fetchAndPersistRows(
                         account, table, 0,
                         ConcurrentHashMap.newKeySet(knownState.rowIds().size()),
                         knownState.columns(),
-                        knownState.selectionOptions())
+                        knownState.selectionOptions()))
                         .thenAcceptAsync(fetchedRowIds -> rowStore.removeRowsMissingOnServer(knownState.rowIds(), fetchedRowIds), db.getSyncWriteExecutor()), workExecutor);
     }
 
@@ -308,19 +376,7 @@ class RowSyncAdapter extends AbstractSyncAdapter<Table> {
                             throw new RuntimeException("Response body is null");
                         }
 
-                        yield allOf(rowDtos.stream().map(rowDto -> supplyAsync(() -> {
-                            final var fullRow = fetchRowV1Mapper.toEntity(account.getId(), rowDto, columnRemoteIdsToFullColumns, columnRemoteIdToSelectionOptions, requireNonNull(account.getTablesVersion()));
-
-                            final var row = fullRow.getRow();
-                            row.setAccountId(table.getAccountId());
-                            row.setTableId(table.getId());
-                            row.setETag(response.headers().get(HEADER_ETAG));
-
-                            return fullRow;
-                        }, workExecutor)
-                                .thenComposeAsync(fullRow -> supplyAsync(() -> rowStore.saveServerRow(fullRow), db.getSyncWriteExecutor())
-                                        .thenAcceptAsync(target::add, workExecutor)
-                                        .handleAsync(provideDebugContext(table, fullRow.getRow()), workExecutor), workExecutor)).toArray(CompletableFuture[]::new))
+                        yield persistRows(account, table, rowDtos, response.headers().get(HEADER_ETAG), target, columnRemoteIdsToFullColumns, columnRemoteIdToSelectionOptions)
                                 .thenComposeAsync(v -> {
                                     if (rowDtos.size() < TablesV1API.DEFAULT_API_LIMIT_ROWS) {
                                         return completedFuture(target);
@@ -342,5 +398,64 @@ class RowSyncAdapter extends AbstractSyncAdapter<Table> {
                         yield future;
                     }
                 }, workExecutor);
+    }
+
+    /// The user has no access to the table. Each view only contains some of the cells, so they have to be merged.
+    @NonNull
+    private CompletableFuture<Collection<Long>> fetchAndPersistRowsOfViews(@NonNull Account account,
+                                                                          @NonNull Table table,
+                                                                          @NonNull Map<Long, FullColumn> columnRemoteIdsToFullColumns,
+                                                                          @NonNull Map<Long, List<SelectionOption>> columnRemoteIdToSelectionOptions) {
+        final var rowsPerView = new ConcurrentHashMap<Long, List<FetchRowResponseV1Dto>>();
+        final var target = ConcurrentHashMap.<Long>newKeySet();
+
+        return supplyAsync(() -> getViews(table, view -> true).toList(), db.getSyncReadExecutor())
+                .thenComposeAsync(views -> allOf(views.stream()
+                        .map(view -> viewRowsClient.getRows(account, requireNonNull(view.getRemoteId()))
+                                .thenAcceptAsync(rows -> rowsPerView.put(view.getId(), rows), workExecutor))
+                        .toArray(CompletableFuture[]::new)), workExecutor)
+                .thenRunAsync(() -> rowsPerView.forEach((viewId, rows) -> db.getSavedViewDao()
+                        .updateRowRemoteIds(viewId, rows.stream().map(FetchRowResponseV1Dto::remoteId).toList())), db.getSyncWriteExecutor())
+                .thenComposeAsync(v -> persistRows(account, table, merge(rowsPerView.values()), null, target, columnRemoteIdsToFullColumns, columnRemoteIdToSelectionOptions), workExecutor)
+                .thenApplyAsync(v -> target, workExecutor);
+    }
+
+    @NonNull
+    private Collection<FetchRowResponseV1Dto> merge(@NonNull Collection<List<FetchRowResponseV1Dto>> rowsPerView) {
+        final var result = new HashMap<Long, FetchRowResponseV1Dto>();
+        rowsPerView.stream().flatMap(Collection::stream).forEach(row -> result.merge(requireNonNull(row.remoteId()), row, (a, b) -> {
+            final var cells = new HashMap<Long, DataResponseDto>();
+            Stream.of(a, b)
+                    .map(FetchRowResponseV1Dto::data)
+                    .filter(Objects::nonNull)
+                    .flatMap(Collection::stream)
+                    .forEach(cell -> cells.put(cell.remoteColumnId(), cell));
+            return new FetchRowResponseV1Dto(a.remoteId(), a.createdBy(), a.createdAt(), a.lastEditBy(), a.lastEditAt(), List.copyOf(cells.values()));
+        }));
+        return result.values();
+    }
+
+    /// @param target local IDs of the persisted rows will be added
+    @NonNull
+    private CompletableFuture<Void> persistRows(@NonNull Account account,
+                                                @NonNull Table table,
+                                                @NonNull Collection<FetchRowResponseV1Dto> rowDtos,
+                                                @Nullable String eTag,
+                                                @NonNull Collection<Long> target,
+                                                @NonNull Map<Long, FullColumn> columnRemoteIdsToFullColumns,
+                                                @NonNull Map<Long, List<SelectionOption>> columnRemoteIdToSelectionOptions) {
+        return allOf(rowDtos.stream().map(rowDto -> supplyAsync(() -> {
+            final var fullRow = fetchRowV1Mapper.toEntity(account.getId(), rowDto, columnRemoteIdsToFullColumns, columnRemoteIdToSelectionOptions, requireNonNull(account.getTablesVersion()));
+
+            final var row = fullRow.getRow();
+            row.setAccountId(table.getAccountId());
+            row.setTableId(table.getId());
+            row.setETag(eTag);
+
+            return fullRow;
+        }, workExecutor)
+                .thenComposeAsync(fullRow -> supplyAsync(() -> rowStore.saveServerRow(fullRow), db.getSyncWriteExecutor())
+                        .thenAcceptAsync(target::add, workExecutor)
+                        .handleAsync(provideDebugContext(table, fullRow.getRow()), workExecutor), workExecutor)).toArray(CompletableFuture[]::new));
     }
 }

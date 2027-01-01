@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/edit_view"
+        android:orderInCategory="10"
+        android:title="@string/edit_view" />
+    <item
+        android:id="@+id/favorite_view"
+        android:orderInCategory="20"
+        android:title="@string/add_view_to_favorites" />
+    <item
+        android:id="@+id/delete_view"
+        android:orderInCategory="30"
+        android:title="@string/delete_view" />
+</menu>
