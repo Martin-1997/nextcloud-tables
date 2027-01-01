@@ -40,7 +40,7 @@ public record ColumnRequestV1Dto(
 
         /// Not supported by this app, see [#withUnsupportedProperties]
         @Nullable Boolean textUnique,
-        /// Not supported by this app, see [#withUnsupportedProperties]
+        /// Only partly supported by this app, see [#withUnsupportedProperties]
         @Nullable JsonElement customSettings
 
 ) {
@@ -58,7 +58,21 @@ public record ColumnRequestV1Dto(
                 selectionDefault, selectionOptions,
                 usergroupDefault, usergroupMultipleItems, usergroupSelectUsers, usergroupSelectGroups, usergroupSelectTeams, usergroupShowUserStatus,
                 remoteTextUnique == null || remoteTextUnique.isJsonNull() ? null : remoteTextUnique.getAsBoolean(),
-                remoteCustomSettings == null || remoteCustomSettings.isJsonNull() ? null : remoteCustomSettings);
+                mergeCustomSettings(remoteCustomSettings));
+    }
+
+    /// The settings of this request win. The server sends an empty array if there aren't any settings.
+    @Nullable
+    private JsonElement mergeCustomSettings(@Nullable JsonElement remoteCustomSettings) {
+        if (customSettings == null || !customSettings.isJsonObject()) {
+            return remoteCustomSettings == null || remoteCustomSettings.isJsonNull() ? null : remoteCustomSettings;
+        }
+
+        final var result = remoteCustomSettings != null && remoteCustomSettings.isJsonObject()
+                ? remoteCustomSettings.getAsJsonObject().deepCopy()
+                : new JsonObject();
+        customSettings.getAsJsonObject().entrySet().forEach(entry -> result.add(entry.getKey(), entry.getValue()));
+        return result;
     }
 
     public record UserGroupV1Dto(

@@ -36,6 +36,10 @@ public class Value implements Serializable {
     @Nullable
     private Long linkValueRef;
 
+    /// Remote ID of a row in another table or view
+    @Nullable
+    private Long relationRowRemoteId;
+
     public Value() {
         // Default constructor
     }
@@ -49,6 +53,7 @@ public class Value implements Serializable {
         this.dateValue = value.dateValue;
         this.timeValue = value.timeValue;
         this.linkValueRef = value.linkValueRef;
+        this.relationRowRemoteId = value.relationRowRemoteId;
     }
 
     @Nullable
@@ -114,23 +119,32 @@ public class Value implements Serializable {
         this.linkValueRef = linkValueRef;
     }
 
+    @Nullable
+    public Long getRelationRowRemoteId() {
+        return relationRowRemoteId;
+    }
+
+    public void setRelationRowRemoteId(@Nullable Long relationRowRemoteId) {
+        this.relationRowRemoteId = relationRowRemoteId;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         Value value = (Value) o;
-        return Objects.equals(stringValue, value.stringValue) && Objects.equals(booleanValue, value.booleanValue) && Objects.equals(doubleValue, value.doubleValue) && Objects.equals(instantValue, value.instantValue) && Objects.equals(dateValue, value.dateValue) && Objects.equals(timeValue, value.timeValue) && Objects.equals(linkValueRef, value.linkValueRef);
+        return Objects.equals(stringValue, value.stringValue) && Objects.equals(booleanValue, value.booleanValue) && Objects.equals(doubleValue, value.doubleValue) && Objects.equals(instantValue, value.instantValue) && Objects.equals(dateValue, value.dateValue) && Objects.equals(timeValue, value.timeValue) && Objects.equals(linkValueRef, value.linkValueRef) && Objects.equals(relationRowRemoteId, value.relationRowRemoteId);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(stringValue, booleanValue, doubleValue, instantValue, dateValue, timeValue, linkValueRef);
+        return Objects.hash(stringValue, booleanValue, doubleValue, instantValue, dateValue, timeValue, linkValueRef, relationRowRemoteId);
     }
 
     @NonNull
     @Override
     public String toString() {
-        return Stream.of(stringValue, booleanValue, doubleValue, instantValue, dateValue, timeValue, linkValueRef)
+        return Stream.of(stringValue, booleanValue, doubleValue, instantValue, dateValue, timeValue, linkValueRef, relationRowRemoteId)
                 .filter(Objects::nonNull)
                 .map(String::valueOf)
                 .collect(Collectors.joining(", "));

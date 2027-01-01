@@ -5,6 +5,7 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 
+import it.niedermann.nextcloud.tables.features.table.view.viewholder.types.relation.RelationViewHolder;
 import it.niedermann.nextcloud.tables.database.model.DataTypeServiceRegistry;
 import it.niedermann.nextcloud.tables.database.model.EDataType;
 import it.niedermann.nextcloud.tables.databinding.TableviewCellBinding;
@@ -67,6 +68,8 @@ public class CellViewHolderFactory {
                     new ProgressCellViewHolder(TableviewCellProgressBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false), defaultValueSupplier);
             case NUMBER_STARS ->
                     new StarsCellViewHolder(TableviewCellStarsBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false), defaultValueSupplier);
+            case RELATION ->
+                    new RelationViewHolder(TableviewCellBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false), defaultValueSupplier);
             case USERGROUP ->
                     new UserGroupViewHolder(TableviewCellRichBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false), defaultValueSupplier);
         };

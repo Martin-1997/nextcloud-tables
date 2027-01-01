@@ -105,8 +105,8 @@ public class ResolveConflictDialogFragment extends DialogFragment {
             dialog.setMessage(getString(R.string.conflict_cell_message,
                     column.getTitle(),
                     rowTitle,
-                    formatter.format(column, details.rowData().get(column.getId())).orElse(empty),
-                    formatter.format(column, details.serverValue()).orElse(empty)));
+                    formatter.format(details.column(), details.rowData().get(column.getId())).orElse(empty),
+                    formatter.format(details.column(), details.serverValue()).orElse(empty)));
             onClick(dialog, AlertDialog.BUTTON_POSITIVE, () -> viewModel.keepLocalValue(account, change, details.column()));
             onClick(dialog, AlertDialog.BUTTON_NEGATIVE, () -> viewModel.useServerValue(account, change, details.column()));
         }
@@ -141,7 +141,7 @@ public class ResolveConflictDialogFragment extends DialogFragment {
     @NonNull
     private String getRowTitle(@NonNull ChangeDetails details) {
         return details.columns().stream()
-                .map(column -> formatter.format(column.getColumn(), details.rowData().get(column.getColumn().getId())))
+                .map(column -> formatter.format(column, details.rowData().get(column.getColumn().getId())))
                 .flatMap(Optional::stream)
                 .findFirst()
                 .orElseGet(() -> getString(R.string.conflict_empty_value));

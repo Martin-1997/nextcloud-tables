@@ -16,6 +16,9 @@ import java.time.format.DateTimeFormatterBuilder;
 import java.time.format.SignStyle;
 import java.util.List;
 
+import com.google.gson.JsonElement;
+import retrofit2.http.POST;
+import it.niedermann.nextcloud.tables.remote.tablesV1.model.CreateRelationColumnRequestV1Dto;
 import it.niedermann.nextcloud.tables.remote.tablesV1.model.ColumnRequestV1Dto;
 import it.niedermann.nextcloud.tables.remote.tablesV1.model.FetchRowResponseV1Dto;
 import it.niedermann.nextcloud.tables.remote.tablesV1.model.UpdateColumnResponseV1Dto;
@@ -73,6 +76,15 @@ public interface TablesV1API {
      */
     @GET("columns/{columnRemoteId}")
     Call<JsonObject> getColumn(@Path("columnRemoteId") long columnId);
+
+    /// @since 2.2.1
+    @POST("columns")
+    Call<UpdateColumnResponseV1Dto> createRelationColumn(@Body @NonNull CreateRelationColumnRequestV1Dto column);
+
+    /// @return `{"<column ID>": {"<row ID>": {"id": …, "label": …}}}`, empty objects are sent as empty arrays
+    /// @since 2.2.1
+    @GET("tables/{tableId}/relations")
+    Call<JsonElement> getRelations(@Path("tableId") long tableId);
 
     /**
      * @since 0.4.0

@@ -32,6 +32,7 @@ import it.niedermann.nextcloud.tables.database.dao.DefaultValueSelectionOptionCr
 import it.niedermann.nextcloud.tables.database.dao.DefaultValueUserGroupCrossRefDao;
 import it.niedermann.nextcloud.tables.database.dao.LinkValueDao;
 import it.niedermann.nextcloud.tables.database.dao.LocalChangeDao;
+import it.niedermann.nextcloud.tables.database.dao.RelationOptionDao;
 import it.niedermann.nextcloud.tables.database.dao.RowDao;
 import it.niedermann.nextcloud.tables.database.dao.SearchProviderDao;
 import it.niedermann.nextcloud.tables.database.dao.SelectionOptionDao;
@@ -46,6 +47,7 @@ import it.niedermann.nextcloud.tables.database.entity.DefaultValueSelectionOptio
 import it.niedermann.nextcloud.tables.database.entity.DefaultValueUserGroupCrossRef;
 import it.niedermann.nextcloud.tables.database.entity.LinkValue;
 import it.niedermann.nextcloud.tables.database.entity.LocalChange;
+import it.niedermann.nextcloud.tables.database.entity.RelationOption;
 import it.niedermann.nextcloud.tables.database.entity.Row;
 import it.niedermann.nextcloud.tables.database.entity.SearchProvider;
 import it.niedermann.nextcloud.tables.database.entity.SelectionOption;
@@ -77,6 +79,7 @@ import it.niedermann.nextcloud.tables.shared.SharedExecutors;
                 TextAllowedPattern.class,
                 LinkValue.class,
                 LocalChange.class,
+                RelationOption.class,
         },
         autoMigrations = {
                 @AutoMigration(from = 3, to = 4, spec = Migration_3_4.class),
@@ -84,8 +87,9 @@ import it.niedermann.nextcloud.tables.shared.SharedExecutors;
                 @AutoMigration(from = 6, to = 7, spec = Migration_6_7.class),
                 @AutoMigration(from = 7, to = 8),
                 @AutoMigration(from = 8, to = 9),
+                @AutoMigration(from = 9, to = 10),
         },
-        version = 9
+        version = 10
 )
 @TypeConverters({
         DBStatusConverter.class,
@@ -199,4 +203,6 @@ public abstract class TablesDatabase extends RoomDatabase {
     public abstract LinkValueDao getLinkValueDao();
 
     public abstract LocalChangeDao getLocalChangeDao();
+
+    public abstract RelationOptionDao getRelationOptionDao();
 }

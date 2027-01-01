@@ -14,6 +14,7 @@ import java.util.Optional;
 
 import it.niedermann.nextcloud.tables.database.entity.attributes.DateTimeAttributes;
 import it.niedermann.nextcloud.tables.database.entity.attributes.NumberAttributes;
+import it.niedermann.nextcloud.tables.database.entity.attributes.RelationAttributes;
 import it.niedermann.nextcloud.tables.database.entity.attributes.SelectionAttributes;
 import it.niedermann.nextcloud.tables.database.entity.attributes.TextAttributes;
 import it.niedermann.nextcloud.tables.database.entity.attributes.UserGroupAttributes;
@@ -90,6 +91,10 @@ public class Column extends AbstractTableRelatedEntity implements Comparable<Col
     @NonNull
     private UserGroupAttributes userGroupAttributes;
 
+    @Embedded
+    @NonNull
+    private RelationAttributes relationAttributes;
+
     public Column() {
         dataType = EDataType.UNKNOWN;
         defaultValue = new Value();
@@ -98,6 +103,7 @@ public class Column extends AbstractTableRelatedEntity implements Comparable<Col
         selectionAttributes = new SelectionAttributes();
         textAttributes = new TextAttributes();
         userGroupAttributes = new UserGroupAttributes();
+        relationAttributes = new RelationAttributes();
     }
 
     @Ignore
@@ -118,6 +124,7 @@ public class Column extends AbstractTableRelatedEntity implements Comparable<Col
         this.selectionAttributes = column.getSelectionAttributes();
         this.textAttributes = column.getTextAttributes();
         this.userGroupAttributes = column.getUserGroupAttributes();
+        this.relationAttributes = column.getRelationAttributes();
     }
 
     public String getTitle() {
@@ -248,6 +255,15 @@ public class Column extends AbstractTableRelatedEntity implements Comparable<Col
     }
 
     @NonNull
+    public RelationAttributes getRelationAttributes() {
+        return relationAttributes;
+    }
+
+    public void setRelationAttributes(@NonNull RelationAttributes relationAttributes) {
+        this.relationAttributes = relationAttributes;
+    }
+
+    @NonNull
     @Override
     public String toString() {
         return "Column{" +
@@ -269,11 +285,11 @@ public class Column extends AbstractTableRelatedEntity implements Comparable<Col
         if (o == null || getClass() != o.getClass()) return false;
         if (!super.equals(o)) return false;
         Column column = (Column) o;
-        return mandatory == column.mandatory && Objects.equals(title, column.title) && Objects.equals(createdBy, column.createdBy) && Objects.equals(createdAt, column.createdAt) && Objects.equals(lastEditBy, column.lastEditBy) && Objects.equals(lastEditAt, column.lastEditAt) && dataType == column.dataType && Objects.equals(description, column.description) && Objects.equals(orderWeight, column.orderWeight) && Objects.equals(defaultValue, column.defaultValue) && Objects.equals(numberAttributes, column.numberAttributes) && Objects.equals(dateTimeAttributes, column.dateTimeAttributes) && Objects.equals(selectionAttributes, column.selectionAttributes) && Objects.equals(textAttributes, column.textAttributes) && Objects.equals(userGroupAttributes, column.userGroupAttributes);
+        return mandatory == column.mandatory && Objects.equals(title, column.title) && Objects.equals(createdBy, column.createdBy) && Objects.equals(createdAt, column.createdAt) && Objects.equals(lastEditBy, column.lastEditBy) && Objects.equals(lastEditAt, column.lastEditAt) && dataType == column.dataType && Objects.equals(description, column.description) && Objects.equals(orderWeight, column.orderWeight) && Objects.equals(defaultValue, column.defaultValue) && Objects.equals(numberAttributes, column.numberAttributes) && Objects.equals(dateTimeAttributes, column.dateTimeAttributes) && Objects.equals(selectionAttributes, column.selectionAttributes) && Objects.equals(textAttributes, column.textAttributes) && Objects.equals(userGroupAttributes, column.userGroupAttributes) && Objects.equals(relationAttributes, column.relationAttributes);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(super.hashCode(), title, createdBy, createdAt, lastEditBy, lastEditAt, dataType, mandatory, description, orderWeight, defaultValue, numberAttributes, dateTimeAttributes, selectionAttributes, textAttributes, userGroupAttributes);
+        return Objects.hash(super.hashCode(), title, createdBy, createdAt, lastEditBy, lastEditAt, dataType, mandatory, description, orderWeight, defaultValue, numberAttributes, dateTimeAttributes, selectionAttributes, textAttributes, userGroupAttributes, relationAttributes);
     }
 }

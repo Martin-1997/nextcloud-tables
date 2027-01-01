@@ -29,6 +29,7 @@ import java.util.concurrent.CompletionException;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
 
+import it.niedermann.nextcloud.tables.database.model.EDataType;
 import it.niedermann.android.reactivelivedata.ReactiveLiveData;
 import it.niedermann.nextcloud.tables.database.DBStatus;
 import it.niedermann.nextcloud.tables.database.entity.Account;
@@ -573,5 +574,22 @@ public class TablesRepository extends AbstractRepository {
     @AnyThread
     public CompletableFuture<Void> updateCurrentRow(long tableId, @NonNull Long currentRowId) {
         return runAsync(() -> db.getTableDao().updateCurrentRow(tableId, currentRowId), db.getUserInteractionWriteExecutor());
+    }
+
+    /// @return all tables of the given account which can be linked by a column
+    @NonNull
+    public CompletableFuture<List<RelationTarget>> getRelationTargets(@NonNull Account account) {
+        return supplyAsync(() -> db.getTableDao().getTablesWithReadPermission(account.getId()).stream()
+                .filter(table -> table.getRemoteId() != null && table.getStatus() != DBStatus.LOCAL_DELETED)
+                .map(table -> new RelationTarget(table, db.getColumnDao().getNotDeletedColumns(table.getId()).stream()
+                        .map(FullColumn::getColumn)
+                        .filter(column -> column.getRemoteId() != null && column.getDataType() != EDataType.UNKNOWN)
+                        .toList()))
+                .filter(target -> !target.labelColumns().isEmpty())
+                .toList(), db.getUserInteractionReadExecutor());
+    }
+
+    /// @param labelColumns columns whose values can be used as label for linked rows
+    public record RelationTarget(@NonNull Table table, @NonNull List<Column> labelColumns) {
     }
 }

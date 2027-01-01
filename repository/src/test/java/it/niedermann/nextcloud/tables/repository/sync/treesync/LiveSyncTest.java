@@ -17,6 +17,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -33,6 +34,7 @@ import it.niedermann.nextcloud.tables.database.entity.Column;
 import it.niedermann.nextcloud.tables.database.entity.Row;
 import it.niedermann.nextcloud.tables.database.entity.Table;
 import it.niedermann.nextcloud.tables.database.entity.UserGroup;
+import it.niedermann.nextcloud.tables.database.entity.attributes.RelationAttributes;
 import it.niedermann.nextcloud.tables.database.entity.attributes.UserGroupAttributes;
 import it.niedermann.nextcloud.tables.database.model.EDataType;
 import it.niedermann.nextcloud.tables.database.model.EUserGroupType;
@@ -331,6 +333,49 @@ public class LiveSyncTest {
         assertFalse(phone.table().isColumnOrderChanged());
     }
 
+    @Test
+    public void synchronizesRelations() {
+        final var table = phone.table();
+        final var columnA = phone.column("A").getColumn().getRemoteId();
+        phone.addColumn("Link", EDataType.RELATION);
+        final var column = phone.column("Link").getColumn();
+        // Links to other rows of the same table are allowed, too
+        column.setRelationAttributes(new RelationAttributes(RelationAttributes.TARGET_TABLE, table.getRemoteId(), columnA));
+        phone.db.getColumnDao().update(column);
+        phone.createRow("label a", "label b");
+        phone.sync();
+
+        final var link = phone.data("Link", null);
+        final var rowRemoteId = phone.row().getRemoteId();
+        link.getData().getValue().setRelationRowRemoteId(rowRemoteId);
+        phone.rowStore.saveLocalEdits(phone.row(), List.of(link), phone.account().getTablesVersion());
+        phone.sync();
+        tablet.sync();
+
+        for (final var device : List.of(phone, tablet)) {
+            final var fullColumn = device.column("Link");
+            assertEquals(new RelationAttributes("table", table.getRemoteId(), columnA), fullColumn.getColumn().getRelationAttributes());
+            assertEquals(rowRemoteId, device.relation("Link"));
+            assertEquals(Optional.of("label a"), fullColumn.getRelationLabel(rowRemoteId));
+        }
+
+        // Use another column as label
+        final var edited = phone.column("Link").getColumn();
+        final var columnB = phone.column("B").getColumn().getRemoteId();
+        edited.setRelationAttributes(new RelationAttributes(RelationAttributes.TARGET_TABLE, table.getRemoteId(), columnB));
+        edited.setStatus(DBStatus.LOCAL_EDITED);
+        phone.db.getColumnDao().update(edited);
+        phone.sync();
+        tablet.sync();
+        assertEquals(Optional.of("label b"), tablet.column("Link").getRelationLabel(rowRemoteId));
+
+        // Clear the cell
+        phone.rowStore.saveLocalEdits(phone.row(), List.of(phone.data("Link", null)), phone.account().getTablesVersion());
+        phone.sync();
+        tablet.sync();
+        assertNull(tablet.relation("Link"));
+    }
+
     private class Device {
 
         private final TablesDatabase db = Room.inMemoryDatabaseBuilder(RuntimeEnvironment.getApplication(), TablesDatabase.class).allowMainThreadQueries().build();
@@ -458,6 +503,11 @@ public class LiveSyncTest {
             final var ids = db.getRowDao().getIdsOfPushedRows(table().getId());
             assertEquals(1, ids.size());
             return db.getRowDao().get(ids.get(0));
+        }
+
+        private Long relation(@NonNull String title) {
+            final var fullData = db.getDataDao().getColumnIdAndFullData(row().getId()).get(column(title).getColumn().getId());
+            return fullData == null ? null : fullData.getData().getValue().getRelationRowRemoteId();
         }
 
         private String text(@NonNull String title) {

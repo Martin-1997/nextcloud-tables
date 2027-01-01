@@ -52,6 +52,11 @@ public class EditColumnViewModel extends AndroidViewModel {
     }
 
     @NonNull
+    public CompletableFuture<List<TablesRepository.RelationTarget>> getRelationTargets(@NonNull Account account) {
+        return tablesRepository.getRelationTargets(account);
+    }
+
+    @NonNull
     public LiveData<List<SearchProvider>> getSearchProvider(long accountId) {
         return searchRepository.getSearchProvider(accountId);
     }

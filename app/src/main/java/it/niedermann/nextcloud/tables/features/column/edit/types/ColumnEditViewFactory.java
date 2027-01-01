@@ -6,6 +6,11 @@ import androidx.annotation.NonNull;
 import androidx.fragment.app.FragmentManager;
 import androidx.viewbinding.ViewBinding;
 
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Supplier;
+import it.niedermann.nextcloud.tables.repository.TablesRepository.RelationTarget;
+import it.niedermann.nextcloud.tables.features.column.edit.types.relation.RelationManager;
 import it.niedermann.nextcloud.tables.database.entity.Account;
 import it.niedermann.nextcloud.tables.database.model.EDataType;
 import it.niedermann.nextcloud.tables.features.column.edit.SearchProviderSupplier;
@@ -32,19 +37,22 @@ public class ColumnEditViewFactory {
     private final SearchProviderSupplier searchProviderSupplier;
     private final Account account;
     private final ProposalProvider<OcsAutocompleteResult> autocompleteProposalProvider;
+    private final Supplier<CompletableFuture<List<RelationTarget>>> relationTargetsSupplier;
 
     public ColumnEditViewFactory(
             @NonNull Context context,
             @NonNull FragmentManager fragmentManager,
             @NonNull SearchProviderSupplier searchProviderSupplier,
             @NonNull Account account,
-            @NonNull ProposalProvider<OcsAutocompleteResult> autocompleteProposalProvider
+            @NonNull ProposalProvider<OcsAutocompleteResult> autocompleteProposalProvider,
+            @NonNull Supplier<CompletableFuture<List<RelationTarget>>> relationTargetsSupplier
     ) {
         this.context = context;
         this.fragmentManager = fragmentManager;
         this.searchProviderSupplier = searchProviderSupplier;
         this.account = account;
         this.autocompleteProposalProvider = autocompleteProposalProvider;
+        this.relationTargetsSupplier = relationTargetsSupplier;
     }
 
     public ColumnEditView<? extends ViewBinding> createColumnEditView(@NonNull EDataType dataType) {
@@ -61,6 +69,7 @@ public class ColumnEditViewFactory {
             case NUMBER_PROGRESS -> new ProgressManager(context, fragmentManager);
             case NUMBER_STARS -> new StarsManager(context, fragmentManager);
             case USERGROUP -> new UserGroupManager(context, account, autocompleteProposalProvider, fragmentManager);
+            case RELATION -> new RelationManager(context, relationTargetsSupplier, fragmentManager);
             case UNKNOWN -> new UnknownManager(context, fragmentManager);
         };
     }

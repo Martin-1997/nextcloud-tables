@@ -1,6 +1,7 @@
 package it.niedermann.nextcloud.tables.database.model;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.room.Embedded;
 import androidx.room.Ignore;
 import androidx.room.Junction;
@@ -10,10 +11,12 @@ import java.io.Serializable;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 import it.niedermann.nextcloud.tables.database.entity.Column;
 import it.niedermann.nextcloud.tables.database.entity.DefaultValueSelectionOptionCrossRef;
 import it.niedermann.nextcloud.tables.database.entity.DefaultValueUserGroupCrossRef;
+import it.niedermann.nextcloud.tables.database.entity.RelationOption;
 import it.niedermann.nextcloud.tables.database.entity.SelectionOption;
 import it.niedermann.nextcloud.tables.database.entity.UserGroup;
 
@@ -55,6 +58,14 @@ public class FullColumn implements Serializable, Comparable<FullColumn> {
     )
     public List<UserGroup> defaultUserGroups;
 
+    @NonNull
+    @Relation(
+            parentColumn = "id",
+            entityColumn = "columnId",
+            entity = RelationOption.class
+    )
+    private List<RelationOption> relationOptions;
+
     public FullColumn() {
         this(new Column());
     }
@@ -65,6 +76,17 @@ public class FullColumn implements Serializable, Comparable<FullColumn> {
         this.selectionOptions = Collections.emptyList();
         this.defaultSelectionOptions = Collections.emptyList();
         this.defaultUserGroups = Collections.emptyList();
+        this.relationOptions = Collections.emptyList();
+    }
+
+    /// There might be thousands of [RelationOption]s, which exceeds the limits for passing them between activities
+    @NonNull
+    public FullColumn withoutRelationOptions() {
+        final var result = new FullColumn(column);
+        result.setSelectionOptions(selectionOptions);
+        result.setDefaultSelectionOptions(defaultSelectionOptions);
+        result.setDefaultUserGroups(defaultUserGroups);
+        return result;
     }
 
     @NonNull
@@ -104,6 +126,25 @@ public class FullColumn implements Serializable, Comparable<FullColumn> {
     }
 
     @NonNull
+    public List<RelationOption> getRelationOptions() {
+        return relationOptions;
+    }
+
+    public void setRelationOptions(@NonNull List<RelationOption> relationOptions) {
+        this.relationOptions = relationOptions;
+    }
+
+    /// @return label of the linked row, empty if it has been deleted or is not known yet
+    @NonNull
+    public Optional<String> getRelationLabel(@Nullable Long rowRemoteId) {
+        return relationOptions.stream()
+                .filter(option -> rowRemoteId != null && option.getRowRemoteId() == rowRemoteId)
+                .map(RelationOption::getLabel)
+                .filter(Objects::nonNull)
+                .findAny();
+    }
+
+    @NonNull
     @Override
     public String toString() {
         return "FullColumn{" +
@@ -119,12 +160,12 @@ public class FullColumn implements Serializable, Comparable<FullColumn> {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         FullColumn that = (FullColumn) o;
-        return Objects.equals(column, that.column) && Objects.equals(selectionOptions, that.selectionOptions) && Objects.equals(defaultSelectionOptions, that.defaultSelectionOptions) && Objects.equals(defaultUserGroups, that.defaultUserGroups);
+        return Objects.equals(column, that.column) && Objects.equals(selectionOptions, that.selectionOptions) && Objects.equals(defaultSelectionOptions, that.defaultSelectionOptions) && Objects.equals(defaultUserGroups, that.defaultUserGroups) && Objects.equals(relationOptions, that.relationOptions);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(column, selectionOptions, defaultSelectionOptions, defaultUserGroups);
+        return Objects.hash(column, selectionOptions, defaultSelectionOptions, defaultUserGroups, relationOptions);
     }
 
     @Override

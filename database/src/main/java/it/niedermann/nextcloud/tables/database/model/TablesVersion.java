@@ -7,6 +7,7 @@ public class TablesVersion extends Version {
     public static final TablesVersion V_0_5_0 = new TablesVersion("0.5.0", 0, 5, 0);
     public static final TablesVersion V_0_8_0 = new TablesVersion("0.8.0", 0, 8, 0);
     public static final TablesVersion V_2_1_0 = new TablesVersion("2.1.0", 2, 1, 0);
+    public static final TablesVersion V_2_2_1 = new TablesVersion("2.2.1", 2, 2, 1);
 
     public TablesVersion(@NonNull String version, int major, int minor, int patch) {
         super(version, major, minor, patch);
@@ -23,6 +24,12 @@ public class TablesVersion extends Version {
     /// Tables have a default order of columns and a default sorting
     public boolean supportsColumnOrder() {
         return isGreaterThanOrEqual(V_2_1_0);
+    }
+
+    /// Columns can link rows of other tables or views.
+    /// Not part of the column types the server advertises in its capabilities.
+    public boolean supportsRelations() {
+        return isGreaterThanOrEqual(V_2_2_1);
     }
 
     public boolean isSupported() {

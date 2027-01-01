@@ -72,32 +72,40 @@ public class RowSorter {
         }
 
         return columns.stream()
-                .map(FullColumn::getColumn)
-                .filter(column -> Objects.equals(column.getRemoteId(), columnRemoteId))
+                .filter(fullColumn -> Objects.equals(fullColumn.getColumn().getRemoteId(), columnRemoteId))
                 .findAny()
-                .map(column -> switch (column.getDataType()) {
-                    case NUMBER, NUMBER_PROGRESS, NUMBER_STARS ->
-                            byValue(value(column.getId(), Value::getDoubleValue));
-                    case DATETIME -> byValue(value(column.getId(), Value::getInstantValue));
-                    case DATETIME_DATE -> byValue(value(column.getId(), Value::getDateValue));
-                    case DATETIME_TIME -> byValue(value(column.getId(), Value::getTimeValue));
-                    case SELECTION_CHECK ->
-                            byValue(row -> Boolean.TRUE.equals(value(column.getId(), Value::getBooleanValue).apply(row)));
-                    case TEXT_LINK -> byText(cell(column.getId(), RowSorter::getLinkTitle));
-                    case SELECTION, SELECTION_MULTI -> byText(cell(column.getId(), data -> data
-                            .getSelectionOptions().stream()
-                            .map(SelectionOption::getLabel)
-                            .filter(Objects::nonNull)
-                            .collect(Collectors.joining(", "))));
-                    case USERGROUP -> byText(cell(column.getId(), data -> data
-                            .getUserGroups().stream()
-                            .map(RowSorter::getName)
-                            .filter(Objects::nonNull)
-                            .collect(Collectors.joining(", "))));
-                    case TEXT_LONG, TEXT_LINE, TEXT_RICH, UNKNOWN ->
-                            byText(value(column.getId(), Value::getStringValue));
-                })
+                .map(this::getComparator)
                 .orElse(null);
+    }
+
+    @NonNull
+    private Comparator<FullRow> getComparator(@NonNull FullColumn fullColumn) {
+        final var column = fullColumn.getColumn();
+        return switch (column.getDataType()) {
+            case NUMBER, NUMBER_PROGRESS, NUMBER_STARS ->
+                    byValue(value(column.getId(), Value::getDoubleValue));
+            case DATETIME -> byValue(value(column.getId(), Value::getInstantValue));
+            case DATETIME_DATE -> byValue(value(column.getId(), Value::getDateValue));
+            case DATETIME_TIME -> byValue(value(column.getId(), Value::getTimeValue));
+            case SELECTION_CHECK ->
+                    byValue(row -> Boolean.TRUE.equals(value(column.getId(), Value::getBooleanValue).apply(row)));
+            case TEXT_LINK -> byText(cell(column.getId(), RowSorter::getLinkTitle));
+            case SELECTION, SELECTION_MULTI -> byText(cell(column.getId(), data -> data
+                    .getSelectionOptions().stream()
+                    .map(SelectionOption::getLabel)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.joining(", "))));
+            case USERGROUP -> byText(cell(column.getId(), data -> data
+                    .getUserGroups().stream()
+                    .map(RowSorter::getName)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.joining(", "))));
+            case RELATION -> byText(value(column.getId(), v -> fullColumn
+                    .getRelationLabel(v.getRelationRowRemoteId())
+                    .orElse(null)));
+            case TEXT_LONG, TEXT_LINE, TEXT_RICH, UNKNOWN ->
+                    byText(value(column.getId(), Value::getStringValue));
+        };
     }
 
     @Nullable

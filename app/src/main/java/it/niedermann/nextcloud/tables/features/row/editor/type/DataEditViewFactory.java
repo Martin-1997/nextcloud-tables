@@ -7,6 +7,7 @@ import androidx.core.util.Pair;
 import androidx.fragment.app.FragmentManager;
 import androidx.viewbinding.ViewBinding;
 
+import it.niedermann.nextcloud.tables.features.row.editor.type.relation.RelationEditor;
 import it.niedermann.nextcloud.tables.database.entity.Account;
 import it.niedermann.nextcloud.tables.database.entity.SearchProvider;
 import it.niedermann.nextcloud.tables.database.model.EDataType;
@@ -68,6 +69,7 @@ public class DataEditViewFactory {
             case NUMBER_STARS -> new NumberStarsEditor(context, fullColumn.getColumn());
             case USERGROUP ->
                     new UserGroupEditor(account, context, fullColumn.getColumn(), autocompleteProposalProvider);
+            case RELATION -> new RelationEditor(context, fullColumn);
             case UNKNOWN -> new UnknownEditor(context, fragmentManager, fullColumn.getColumn());
         };
     }
