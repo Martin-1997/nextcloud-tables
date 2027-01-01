@@ -57,6 +57,7 @@ import it.niedermann.nextcloud.tables.database.entity.SelectionOption;
 import it.niedermann.nextcloud.tables.database.entity.Table;
 import it.niedermann.nextcloud.tables.database.entity.TextAllowedPattern;
 import it.niedermann.nextcloud.tables.database.entity.UserGroup;
+import it.niedermann.nextcloud.tables.database.migration.Migration_12_13;
 import it.niedermann.nextcloud.tables.database.migration.Migration_1_2;
 import it.niedermann.nextcloud.tables.database.migration.Migration_2_3;
 import it.niedermann.nextcloud.tables.database.migration.Migration_3_4;
@@ -94,8 +95,9 @@ import it.niedermann.nextcloud.tables.shared.SharedExecutors;
                 @AutoMigration(from = 9, to = 10),
                 @AutoMigration(from = 10, to = 11),
                 @AutoMigration(from = 11, to = 12),
+                @AutoMigration(from = 12, to = 13, spec = Migration_12_13.class),
         },
-        version = 12
+        version = 13
 )
 @TypeConverters({
         DBStatusConverter.class,

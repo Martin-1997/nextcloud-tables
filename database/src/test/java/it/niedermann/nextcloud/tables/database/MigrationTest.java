@@ -110,6 +110,21 @@ public class MigrationTest {
         db.close();
     }
 
+    @Test
+    public void requestsCapabilitiesAgainForActivities() throws IOException {
+        final var name = "migration-12.sqlite";
+        try (final var old = createDatabase(name, 12)) {
+            insert(old, "Account", "id, accountName, color, nextcloudVersion, capabilities_eTag, user_eTag", "1, 'alice', 0, NULL, 'a', 'b'");
+        }
+
+        final var db = TablesDatabase.create(context, name);
+        final var account = runAsync(() -> db.getAccountDao().getAccountById(1));
+        assertFalse(account.isActivityEnabled());
+        assertNull(account.getCapabilitiesETag());
+        assertEquals("b", account.getUserSynchronizationContext().eTag());
+        db.close();
+    }
+
     private <T> T runAsync(java.util.function.Supplier<T> supplier) {
         return java.util.concurrent.CompletableFuture.supplyAsync(supplier).join();
     }

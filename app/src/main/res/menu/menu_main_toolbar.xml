@@ -22,4 +22,10 @@
         android:orderInCategory="210"
         android:title="@string/import_file"
         app:showAsAction="never" />
+    <item
+        android:id="@+id/activity"
+        android:orderInCategory="220"
+        android:title="@string/activity"
+        android:visible="false"
+        app:showAsAction="never" />
 </menu>
