@@ -11,12 +11,12 @@ import java.util.concurrent.CompletableFuture;
 import java.util.logging.Logger;
 
 import it.niedermann.nextcloud.tables.database.entity.Account;
-import it.niedermann.nextcloud.tables.database.entity.TablesApplication;
+import it.niedermann.nextcloud.tables.database.entity.SavedApplication;
 import it.niedermann.nextcloud.tables.remote.tablesV2.TablesV2API;
 import it.niedermann.nextcloud.tables.repository.sync.mapper.tablesV2.ApplicationV2Mapper;
 import it.niedermann.nextcloud.tables.repository.sync.report.SyncStatusReporter;
 
-/// Fetches [TablesApplication]s. Changes are sent to the server immediately, see [it.niedermann.nextcloud.tables.repository.ApplicationRepository].
+/// Fetches [SavedApplication]s. Changes are sent to the server immediately, see [it.niedermann.nextcloud.tables.repository.ApplicationRepository].
 class ApplicationSyncAdapter extends AbstractPullOnlySyncAdapter {
 
     private static final Logger logger = Logger.getLogger(ApplicationSyncAdapter.class.getSimpleName());
@@ -52,20 +52,20 @@ class ApplicationSyncAdapter extends AbstractPullOnlySyncAdapter {
                 }, workExecutor);
     }
 
-    private void save(@NonNull Account account, @NonNull List<TablesApplication> applications) {
+    private void save(@NonNull Account account, @NonNull List<SavedApplication> applications) {
         db.runInTransaction(() -> {
-            final var existingIds = db.getTablesApplicationDao().getRemoteAndLocalIds(account.getId());
+            final var existingIds = db.getSavedApplicationDao().getRemoteAndLocalIds(account.getId());
             for (final var application : applications) {
                 application.setAccountId(account.getId());
                 final var existingId = existingIds.get(application.getRemoteId());
                 if (existingId == null) {
-                    db.getTablesApplicationDao().insert(application);
+                    db.getSavedApplicationDao().insert(application);
                 } else {
                     application.setId(existingId);
-                    db.getTablesApplicationDao().update(application);
+                    db.getSavedApplicationDao().update(application);
                 }
             }
-            db.getTablesApplicationDao().deleteExcept(account.getId(), applications.stream().map(TablesApplication::getRemoteId).toList());
+            db.getSavedApplicationDao().deleteExcept(account.getId(), applications.stream().map(SavedApplication::getRemoteId).toList());
         });
     }
 }

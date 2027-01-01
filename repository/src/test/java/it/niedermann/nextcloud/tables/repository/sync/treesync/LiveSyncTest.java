@@ -30,7 +30,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.concurrent.CompletionException;
 import it.niedermann.nextcloud.tables.database.entity.SavedView;
-import it.niedermann.nextcloud.tables.database.entity.TablesApplication;
+import it.niedermann.nextcloud.tables.database.entity.SavedApplication;
 import it.niedermann.nextcloud.tables.database.model.ApplicationNode;
 import it.niedermann.nextcloud.tables.database.model.FilterOperator;
 import it.niedermann.nextcloud.tables.database.model.FilterRule;
@@ -201,7 +201,7 @@ public class LiveSyncTest {
         final var table = new ApplicationNode(phone.table().getRemoteId(), false, ApplicationNode.DEFAULT_PERMISSIONS);
         final var view = new ApplicationNode(phone.view("In application").getRemoteId(), true, ApplicationNode.PERMISSION_READ);
 
-        final var draft = new TablesApplication();
+        final var draft = new SavedApplication();
         draft.setName(tableTitle);
         draft.setIconName("rocket");
         draft.setDescription("Description");
@@ -215,7 +215,7 @@ public class LiveSyncTest {
         assertTrue(created.isOwnedBy(account));
 
         // Keeps the local ID and the order
-        final var edited = new TablesApplication(created);
+        final var edited = new SavedApplication(created);
         edited.setName(tableTitle + " edited");
         edited.setNodes(List.of(view, table));
         repository.save(account, edited).join();
@@ -828,8 +828,8 @@ public class LiveSyncTest {
             }
         }
 
-        private Optional<TablesApplication> application(@NonNull String name) {
-            return db.getTablesApplicationDao().getAll(accountId).stream()
+        private Optional<SavedApplication> application(@NonNull String name) {
+            return db.getSavedApplicationDao().getAll(accountId).stream()
                     .filter(application -> name.equals(application.getName()))
                     .findAny();
         }

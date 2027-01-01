@@ -7,18 +7,18 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-import it.niedermann.nextcloud.tables.database.entity.TablesApplication;
+import it.niedermann.nextcloud.tables.database.entity.SavedApplication;
 import it.niedermann.nextcloud.tables.database.model.ApplicationNode;
 
 /// Application which is currently edited
 public class ApplicationDraft {
 
-    private final TablesApplication application;
+    private final SavedApplication application;
     private final List<ApplicationNode> nodes;
     private String iconName;
 
-    public ApplicationDraft(@Nullable TablesApplication application) {
-        this.application = application == null ? new TablesApplication() : application;
+    public ApplicationDraft(@Nullable SavedApplication application) {
+        this.application = application == null ? new SavedApplication() : application;
         this.nodes = new ArrayList<>(this.application.getNodes());
         this.iconName = application == null ? ApplicationIcon.DEFAULT : application.getIconName();
     }
@@ -67,8 +67,8 @@ public class ApplicationDraft {
     }
 
     @NonNull
-    public TablesApplication build(@NonNull String name, @NonNull String description) {
-        final var result = new TablesApplication(application);
+    public SavedApplication build(@NonNull String name, @NonNull String description) {
+        final var result = new SavedApplication(application);
         result.setName(name.trim());
         result.setDescription(description.trim());
         result.setIconName(iconName);

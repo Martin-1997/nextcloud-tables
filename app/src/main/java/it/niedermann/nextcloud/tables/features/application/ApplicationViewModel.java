@@ -16,7 +16,7 @@ import java.util.function.Supplier;
 
 import it.niedermann.android.reactivelivedata.ReactiveLiveData;
 import it.niedermann.nextcloud.tables.database.entity.Account;
-import it.niedermann.nextcloud.tables.database.entity.TablesApplication;
+import it.niedermann.nextcloud.tables.database.entity.SavedApplication;
 import it.niedermann.nextcloud.tables.repository.AccountRepository;
 import it.niedermann.nextcloud.tables.repository.ApplicationRepository;
 import it.niedermann.nextcloud.tables.repository.TablesRepository;
@@ -44,7 +44,7 @@ public class ApplicationViewModel extends AndroidViewModel {
 
     /// @return `null` if the application has been deleted or is not accessible anymore
     @NonNull
-    public LiveData<TablesApplication> getApplication(long id) {
+    public LiveData<SavedApplication> getApplication(long id) {
         return new TablesRepository(getApplication()).getApplication$(id);
     }
 
@@ -64,7 +64,7 @@ public class ApplicationViewModel extends AndroidViewModel {
 
     /// Keeps the draft when the device is rotated
     @NonNull
-    public ApplicationDraft getDraft(@Nullable TablesApplication application) {
+    public ApplicationDraft getDraft(@Nullable SavedApplication application) {
         if (draft == null) {
             draft = new ApplicationDraft(application);
         }
@@ -77,7 +77,7 @@ public class ApplicationViewModel extends AndroidViewModel {
     }
 
     @NonNull
-    public CompletableFuture<Void> save(@NonNull Account account, @NonNull TablesApplication application) {
+    public CompletableFuture<Void> save(@NonNull Account account, @NonNull SavedApplication application) {
         return change(account, () -> applicationRepository.save(account, application));
     }
 

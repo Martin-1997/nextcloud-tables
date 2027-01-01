@@ -49,7 +49,7 @@ import it.niedermann.nextcloud.tables.features.table.view.ViewTableFragment;
 import it.niedermann.nextcloud.tables.R;
 import it.niedermann.nextcloud.tables.database.entity.Account;
 import it.niedermann.nextcloud.tables.database.entity.Table;
-import it.niedermann.nextcloud.tables.database.entity.TablesApplication;
+import it.niedermann.nextcloud.tables.database.entity.SavedApplication;
 import it.niedermann.nextcloud.tables.databinding.ActivityMainBinding;
 import it.niedermann.nextcloud.tables.features.about.AboutActivity;
 import it.niedermann.nextcloud.tables.features.accountswitcher.AccountSwitcherDialog;
@@ -279,7 +279,7 @@ public class MainActivity extends AppCompatActivity {
                 });
     }
 
-    private void addApplications(@NonNull Menu menu, @NonNull Account account, @NonNull List<TablesApplication> applications) {
+    private void addApplications(@NonNull Menu menu, @NonNull Account account, @NonNull List<SavedApplication> applications) {
         if (applications.isEmpty()) {
             return;
         }

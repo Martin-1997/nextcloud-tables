@@ -2,7 +2,7 @@ package it.niedermann.nextcloud.tables.database.model;
 
 import java.io.Serializable;
 
-/// Table or view which is part of a [it.niedermann.nextcloud.tables.database.entity.TablesApplication]
+/// Table or view which is part of a [it.niedermann.nextcloud.tables.database.entity.SavedApplication]
 ///
 /// @param permissions of everybody the application is shared with, combination of the constants of this class
 public record ApplicationNode(

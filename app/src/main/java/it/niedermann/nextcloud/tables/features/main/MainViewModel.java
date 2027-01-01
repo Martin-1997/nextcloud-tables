@@ -29,7 +29,7 @@ import java.util.logging.Logger;
 import it.niedermann.android.reactivelivedata.ReactiveLiveData;
 import it.niedermann.nextcloud.tables.database.entity.Account;
 import it.niedermann.nextcloud.tables.database.entity.Table;
-import it.niedermann.nextcloud.tables.database.entity.TablesApplication;
+import it.niedermann.nextcloud.tables.database.entity.SavedApplication;
 import it.niedermann.nextcloud.tables.repository.AccountRepository;
 import it.niedermann.nextcloud.tables.repository.TablesRepository;
 
@@ -228,7 +228,7 @@ public class MainViewModel extends AndroidViewModel {
         @NonNull
         private final List<SavedView> views = new ArrayList<>();
         @NonNull
-        private final List<TablesApplication> applications = new ArrayList<>();
+        private final List<SavedApplication> applications = new ArrayList<>();
 
         public TablesPerAccount(@NonNull Account account) {
             this.account = account;
@@ -260,11 +260,11 @@ public class MainViewModel extends AndroidViewModel {
         }
 
         @NonNull
-        public List<TablesApplication> getApplications() {
+        public List<SavedApplication> getApplications() {
             return applications;
         }
 
-        public void setApplications(@NonNull List<TablesApplication> applications) {
+        public void setApplications(@NonNull List<SavedApplication> applications) {
             this.applications.clear();
             this.applications.addAll(applications);
         }

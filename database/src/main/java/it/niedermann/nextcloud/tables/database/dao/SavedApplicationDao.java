@@ -9,37 +9,37 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
-import it.niedermann.nextcloud.tables.database.entity.TablesApplication;
+import it.niedermann.nextcloud.tables.database.entity.SavedApplication;
 
 @Dao
-public interface TablesApplicationDao extends GenericDao<TablesApplication> {
+public interface SavedApplicationDao extends GenericDao<SavedApplication> {
 
     @Query("""
             SELECT a.*
-            FROM TablesApplication a
+            FROM SavedApplication a
             WHERE a.accountId = :accountId
             ORDER BY a.name COLLATE NOCASE
             """)
-    List<TablesApplication> getAll(long accountId);
+    List<SavedApplication> getAll(long accountId);
 
     @Query("""
             SELECT a.*
-            FROM TablesApplication a
+            FROM SavedApplication a
             WHERE a.accountId = :accountId
             ORDER BY a.name COLLATE NOCASE
             """)
-    LiveData<List<TablesApplication>> getAll$(long accountId);
+    LiveData<List<SavedApplication>> getAll$(long accountId);
 
     @Query("""
             SELECT a.*
-            FROM TablesApplication a
+            FROM SavedApplication a
             WHERE a.id = :id
             """)
-    LiveData<TablesApplication> get$(long id);
+    LiveData<SavedApplication> get$(long id);
 
     @Query("""
             SELECT a.remoteId, a.id
-            FROM TablesApplication a
+            FROM SavedApplication a
             WHERE a.accountId = :accountId
             AND a.remoteId IS NOT NULL
             """)
@@ -48,7 +48,7 @@ public interface TablesApplicationDao extends GenericDao<TablesApplication> {
             @MapColumn(columnName = "id") Long> getRemoteAndLocalIds(long accountId);
 
     @Query("""
-            DELETE FROM TablesApplication
+            DELETE FROM SavedApplication
             WHERE accountId = :accountId
             AND remoteId NOT IN (:remoteIds)
             """)

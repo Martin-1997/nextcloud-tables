@@ -17,7 +17,7 @@ import java.util.List;
 
 import it.niedermann.nextcloud.tables.R;
 import it.niedermann.nextcloud.tables.database.entity.Account;
-import it.niedermann.nextcloud.tables.database.entity.TablesApplication;
+import it.niedermann.nextcloud.tables.database.entity.SavedApplication;
 import it.niedermann.nextcloud.tables.databinding.ActivityEditApplicationBinding;
 
 /// Creates or changes an application
@@ -34,7 +34,7 @@ public class EditApplicationActivity extends AbstractApplicationActivity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        final var application = (TablesApplication) getIntent().getSerializableExtra(KEY_APPLICATION);
+        final var application = (SavedApplication) getIntent().getSerializableExtra(KEY_APPLICATION);
         draft = viewModel.getDraft(application);
 
         binding = ActivityEditApplicationBinding.inflate(getLayoutInflater());
@@ -168,7 +168,7 @@ public class EditApplicationActivity extends AbstractApplicationActivity {
 
     /// @param application `null` to create a new one
     @NonNull
-    public static Intent createIntent(@NonNull Context context, @NonNull Account account, @Nullable TablesApplication application) {
+    public static Intent createIntent(@NonNull Context context, @NonNull Account account, @Nullable SavedApplication application) {
         return new Intent(context, EditApplicationActivity.class)
                 .putExtra(KEY_ACCOUNT, account)
                 .putExtra(KEY_APPLICATION, application);
