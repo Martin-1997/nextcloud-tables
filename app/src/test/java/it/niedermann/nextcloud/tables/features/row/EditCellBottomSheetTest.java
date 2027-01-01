@@ -66,7 +66,7 @@ public class EditCellBottomSheetTest {
         final var row = new Row();
         final var done = column("Done", 5);
         CompletableFuture.runAsync(() -> {
-            account.setAccountName("alice");
+            account.setAccountName("alice" + System.nanoTime()); // All tests share the same database
             account.setUrl("https://example.com");
             account.setId(db.getAccountDao().insert(account));
             table.setAccountId(account.getId());
