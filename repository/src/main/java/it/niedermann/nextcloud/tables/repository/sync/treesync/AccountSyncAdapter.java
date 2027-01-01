@@ -18,6 +18,7 @@ class AccountSyncAdapter extends AbstractSyncAdapter<Account> {
     private final SyncAdapter<Account> capabilitiesSyncAdapter;
     private final SyncAdapter<Account> userSyncAdapter;
     private final SyncAdapter<Account> tableSyncAdapter;
+    private final SyncAdapter<Account> viewSyncAdapter;
 
     public AccountSyncAdapter(@NonNull SyncEnvironment environment,
                               @Nullable SyncStatusReporter reporter) {
@@ -25,6 +26,7 @@ class AccountSyncAdapter extends AbstractSyncAdapter<Account> {
                 new CapabilitiesSyncAdapter(environment, reporter),
                 new UserSyncAdapter(environment, reporter),
                 new TableSyncAdapter(environment, reporter),
+                new ViewSyncAdapter(environment, reporter),
                 new SearchProviderSyncAdapter(environment, reporter));
     }
 
@@ -33,12 +35,14 @@ class AccountSyncAdapter extends AbstractSyncAdapter<Account> {
                                @NonNull SyncAdapter<Account> capabilitiesSyncAdapter,
                                @NonNull SyncAdapter<Account> userSyncAdapter,
                                @NonNull SyncAdapter<Account> tableSyncAdapters,
+                               @NonNull SyncAdapter<Account> viewSyncAdapter,
                                @NonNull SyncAdapter<Account> searchProviderSyncAdapter
     ) {
         super(environment, reporter);
         this.capabilitiesSyncAdapter = capabilitiesSyncAdapter;
         this.userSyncAdapter = userSyncAdapter;
         this.tableSyncAdapter = tableSyncAdapters;
+        this.viewSyncAdapter = viewSyncAdapter;
         this.searchProviderSyncAdapter = searchProviderSyncAdapter;
     }
 
@@ -48,7 +52,8 @@ class AccountSyncAdapter extends AbstractSyncAdapter<Account> {
         return allOf(
                 capabilitiesSyncAdapter.pushLocalCreations(account, parentEntity),
                 userSyncAdapter.pushLocalCreations(account, parentEntity),
-                tableSyncAdapter.pushLocalCreations(account, parentEntity),
+                tableSyncAdapter.pushLocalCreations(account, parentEntity)
+                        .thenComposeAsync(v -> viewSyncAdapter.pushLocalCreations(account, parentEntity), workExecutor),
                 searchProviderSyncAdapter.pushLocalCreations(account, parentEntity));
     }
 
@@ -58,7 +63,8 @@ class AccountSyncAdapter extends AbstractSyncAdapter<Account> {
         return allOf(
                 capabilitiesSyncAdapter.pushLocalUpdates(account, parentEntity),
                 userSyncAdapter.pushLocalUpdates(account, parentEntity),
-                tableSyncAdapter.pushLocalUpdates(account, parentEntity),
+                tableSyncAdapter.pushLocalUpdates(account, parentEntity)
+                        .thenComposeAsync(v -> viewSyncAdapter.pushLocalUpdates(account, parentEntity), workExecutor),
                 searchProviderSyncAdapter.pushLocalUpdates(account, parentEntity));
     }
 
@@ -68,7 +74,8 @@ class AccountSyncAdapter extends AbstractSyncAdapter<Account> {
         return allOf(
                 capabilitiesSyncAdapter.pushLocalDeletions(account, parentEntity),
                 userSyncAdapter.pushLocalDeletions(account, parentEntity),
-                tableSyncAdapter.pushLocalDeletions(account, parentEntity),
+                tableSyncAdapter.pushLocalDeletions(account, parentEntity)
+                        .thenComposeAsync(v -> viewSyncAdapter.pushLocalDeletions(account, parentEntity), workExecutor),
                 searchProviderSyncAdapter.pushLocalDeletions(account, parentEntity));
     }
 
@@ -97,6 +104,7 @@ class AccountSyncAdapter extends AbstractSyncAdapter<Account> {
                 .thenComposeAsync(v -> allOf(
                         userSyncAdapter.pullRemoteChanges(account, parentEntity),
                         searchProviderSyncAdapter.pullRemoteChanges(account, parentEntity)
-                                .thenComposeAsync(v2 -> tableSyncAdapter.pullRemoteChanges(account, parentEntity))));
+                                .thenComposeAsync(v2 -> tableSyncAdapter.pullRemoteChanges(account, parentEntity), workExecutor)
+                                .thenComposeAsync(v2 -> viewSyncAdapter.pullRemoteChanges(account, parentEntity), workExecutor)), workExecutor);
     }
 }

@@ -81,6 +81,10 @@ public class Account extends AbstractEntity {
     @Nullable
     private Long currentTable;
 
+    /// [SavedView] of [#currentTable], `null` if the table itself is displayed
+    @Nullable
+    private Long currentView;
+
     public Account() {
         this("", "", "");
     }
@@ -115,6 +119,7 @@ public class Account extends AbstractEntity {
         this.tablesVersion = account.getTablesVersion();
         this.color = account.getColor();
         this.currentTable = account.getCurrentTable();
+        this.currentView = account.getCurrentView();
         this.userSynchronizationContext = new SynchronizationContext(account.getUserSynchronizationContext());
         this.capabilitiesSynchronizationContext = new SynchronizationContext(account.getCapabilitiesSynchronizationContext());
         this.searchProviderSynchronizationContext = new SynchronizationContext(account.getSearchProviderSynchronizationContext());
@@ -284,6 +289,15 @@ public class Account extends AbstractEntity {
         this.currentTable = currentTable;
     }
 
+    @Nullable
+    public Long getCurrentView() {
+        return currentView;
+    }
+
+    public void setCurrentView(@Nullable Long currentView) {
+        this.currentView = currentView;
+    }
+
     @Override
     @NonNull
     public String toString() {
@@ -300,11 +314,11 @@ public class Account extends AbstractEntity {
         if (o == null || getClass() != o.getClass()) return false;
         if (!super.equals(o)) return false;
         Account account = (Account) o;
-        return color == account.color && Objects.equals(userSynchronizationContext, account.userSynchronizationContext) && Objects.equals(capabilitiesSynchronizationContext, account.capabilitiesSynchronizationContext) && Objects.equals(searchProviderSynchronizationContext, account.searchProviderSynchronizationContext) && Objects.equals(url, account.url) && Objects.equals(userName, account.userName) && Objects.equals(accountName, account.accountName) && Objects.equals(nextcloudVersion, account.nextcloudVersion) && Objects.equals(tablesVersion, account.tablesVersion) && Objects.equals(displayName, account.displayName) && Objects.equals(currentTable, account.currentTable);
+        return color == account.color && Objects.equals(userSynchronizationContext, account.userSynchronizationContext) && Objects.equals(capabilitiesSynchronizationContext, account.capabilitiesSynchronizationContext) && Objects.equals(searchProviderSynchronizationContext, account.searchProviderSynchronizationContext) && Objects.equals(url, account.url) && Objects.equals(userName, account.userName) && Objects.equals(accountName, account.accountName) && Objects.equals(nextcloudVersion, account.nextcloudVersion) && Objects.equals(tablesVersion, account.tablesVersion) && Objects.equals(displayName, account.displayName) && Objects.equals(currentTable, account.currentTable) && Objects.equals(currentView, account.currentView);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(super.hashCode(), userSynchronizationContext, capabilitiesSynchronizationContext, searchProviderSynchronizationContext, url, userName, accountName, nextcloudVersion, tablesVersion, color, displayName, currentTable);
+        return Objects.hash(super.hashCode(), userSynchronizationContext, capabilitiesSynchronizationContext, searchProviderSynchronizationContext, url, userName, accountName, nextcloudVersion, tablesVersion, color, displayName, currentTable, currentView);
     }
 }

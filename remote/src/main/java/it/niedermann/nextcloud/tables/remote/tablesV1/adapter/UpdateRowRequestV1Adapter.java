@@ -21,7 +21,11 @@ public class UpdateRowRequestV1Adapter extends TypeAdapter<UpdateRowRequestV1Dto
     public void write(@NonNull JsonWriter out, @NonNull UpdateRowRequestV1Dto dto) throws IOException {
         final var serializeNulls = out.getSerializeNulls();
         out.setSerializeNulls(true);
-        out.beginObject().name("data").beginObject();
+        out.beginObject();
+        if (dto.viewId() != null) {
+            out.name("viewId").value(dto.viewId());
+        }
+        out.name("data").beginObject();
 
         for (final var entry : dto.data().entrySet()) {
             out.name(String.valueOf(entry.getKey()));

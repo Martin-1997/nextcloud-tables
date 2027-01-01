@@ -36,7 +36,7 @@ import it.niedermann.nextcloud.tables.util.FilterFormatter;
 /// Creates a [FilterRule] for a column. The value is either typed or chosen from the suggestions.
 public class FilterDialogFragment extends DialogFragment {
 
-    static final String REQUEST_KEY = "filter";
+    public static final String REQUEST_KEY = "filter";
     private static final String KEY_ACCOUNT = "account";
     private static final String KEY_COLUMN = "column";
     private static final String KEY_FILTER = "filter";
@@ -73,7 +73,7 @@ public class FilterDialogFragment extends DialogFragment {
     }
 
     @NonNull
-    static FilterRule getFilter(@NonNull Bundle result) {
+    public static FilterRule getFilter(@NonNull Bundle result) {
         return (FilterRule) requireNonNull(result.getSerializable(KEY_FILTER));
     }
 

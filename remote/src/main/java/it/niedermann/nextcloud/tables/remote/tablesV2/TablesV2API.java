@@ -7,6 +7,7 @@ import static java.time.temporal.ChronoField.MINUTE_OF_HOUR;
 import static java.time.temporal.ChronoField.MONTH_OF_YEAR;
 import static java.time.temporal.ChronoField.YEAR;
 
+import it.niedermann.nextcloud.tables.remote.tablesV2.model.InitV2Dto;
 import android.util.Range;
 
 import androidx.annotation.NonNull;
@@ -93,7 +94,7 @@ public interface TablesV2API {
      * @since 0.8.0
      */
     @GET("init?format=json")
-    Call<OcsResponse<List<TableV2Dto>>> init();
+    Call<OcsResponse<InitV2Dto>> init();
 
     /* ****************************************************************************************** *
      * api_tables                                                                                 *

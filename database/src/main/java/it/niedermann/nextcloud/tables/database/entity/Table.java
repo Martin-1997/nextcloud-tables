@@ -100,6 +100,11 @@ public class Table extends AbstractRemoteEntity {
     @Nullable
     private List<SortRule> sort;
 
+    /// `true` if the user has no access to the table itself, but to at least one of its views.
+    /// Such a table only holds the columns and rows of its views and must not be displayed.
+    @ColumnInfo(defaultValue = "0")
+    private boolean viewOnly;
+
     public Table() {
         this.onSharePermission = new OnSharePermission();
     }
@@ -124,6 +129,15 @@ public class Table extends AbstractRemoteEntity {
         this.columnOrder = table.getColumnOrder();
         this.columnOrderChanged = table.isColumnOrderChanged();
         this.sort = table.getSort();
+        this.viewOnly = table.isViewOnly();
+    }
+
+    public boolean isViewOnly() {
+        return viewOnly;
+    }
+
+    public void setViewOnly(boolean viewOnly) {
+        this.viewOnly = viewOnly;
     }
 
     public boolean hasReadPermission() {
@@ -302,11 +316,11 @@ public class Table extends AbstractRemoteEntity {
         if (o == null || getClass() != o.getClass()) return false;
         if (!super.equals(o)) return false;
         Table table = (Table) o;
-        return favorite == table.favorite && archived == table.archived && isShared == table.isShared && Objects.equals(title, table.title) && Objects.equals(description, table.description) && Objects.equals(emoji, table.emoji) && Objects.equals(ownership, table.ownership) && Objects.equals(ownerDisplayName, table.ownerDisplayName) && Objects.equals(createdBy, table.createdBy) && Objects.equals(createdAt, table.createdAt) && Objects.equals(lastEditBy, table.lastEditBy) && Objects.equals(lastEditAt, table.lastEditAt) && Objects.equals(onSharePermission, table.onSharePermission) && columnOrderChanged == table.columnOrderChanged && Objects.equals(columnOrder, table.columnOrder) && Objects.equals(sort, table.sort);
+        return favorite == table.favorite && archived == table.archived && isShared == table.isShared && Objects.equals(title, table.title) && Objects.equals(description, table.description) && Objects.equals(emoji, table.emoji) && Objects.equals(ownership, table.ownership) && Objects.equals(ownerDisplayName, table.ownerDisplayName) && Objects.equals(createdBy, table.createdBy) && Objects.equals(createdAt, table.createdAt) && Objects.equals(lastEditBy, table.lastEditBy) && Objects.equals(lastEditAt, table.lastEditAt) && Objects.equals(onSharePermission, table.onSharePermission) && columnOrderChanged == table.columnOrderChanged && Objects.equals(columnOrder, table.columnOrder) && Objects.equals(sort, table.sort) && viewOnly == table.viewOnly;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(super.hashCode(), title, description, emoji, ownership, ownerDisplayName, createdBy, createdAt, lastEditBy, lastEditAt, favorite, archived, isShared, onSharePermission, currentRow, columnOrder, columnOrderChanged, sort);
+        return Objects.hash(super.hashCode(), title, description, emoji, ownership, ownerDisplayName, createdBy, createdAt, lastEditBy, lastEditAt, favorite, archived, isShared, onSharePermission, currentRow, columnOrder, columnOrderChanged, sort, viewOnly);
     }
 }

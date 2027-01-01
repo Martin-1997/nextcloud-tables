@@ -33,6 +33,7 @@ public interface TableV2Mapper extends RemoteMapper<TableV2Dto, Table> {
     @Mapping(target = "synchronizationContext", ignore = true)
     @Mapping(target = "currentRow", ignore = true)
     @Mapping(target = "columnOrderChanged", ignore = true)
+    @Mapping(target = "viewOnly", ignore = true)
     @InheritInverseConfiguration
     @Override
     Table toEntity(TableV2Dto dto);

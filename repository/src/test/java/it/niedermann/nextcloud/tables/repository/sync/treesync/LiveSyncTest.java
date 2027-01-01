@@ -6,6 +6,17 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeNotNull;
 
+import it.niedermann.nextcloud.tables.database.entity.SavedView;
+import it.niedermann.nextcloud.tables.database.model.FilterOperator;
+import it.niedermann.nextcloud.tables.database.model.FilterRule;
+import it.niedermann.nextcloud.tables.database.model.FullRow;
+import it.niedermann.nextcloud.tables.database.model.FullTable;
+import it.niedermann.nextcloud.tables.database.model.SortRule;
+import it.niedermann.nextcloud.tables.database.model.ViewColumn;
+import it.niedermann.nextcloud.tables.database.model.ViewFilter;
+import java.util.ArrayList;
+import it.niedermann.nextcloud.tables.remote.tablesV1.model.CreateShareRequestV1Dto;
+import it.niedermann.nextcloud.tables.repository.query.ViewProcessor;
 import androidx.annotation.NonNull;
 import androidx.room.Room;
 
@@ -376,6 +387,125 @@ public class LiveSyncTest {
         assertNull(tablet.relation("Link"));
     }
 
+    @Test
+    public void synchronizesViews() {
+        final var a = phone.column("A").getColumn().getRemoteId();
+        final var b = phone.column("B").getColumn().getRemoteId();
+        phone.createRow("1", "visible");
+        phone.createRow("2", "hidden");
+        phone.createRow("3", "visible");
+
+        final var view = phone.createView("My view", List.of(new ViewColumn(a)), new FilterRule(b, FilterOperator.IS_EQUAL, "visible"), new SortRule(a, true));
+        phone.sync();
+        tablet.sync();
+
+        for (final var device : List.of(phone, tablet)) {
+            final var synchronizedView = device.view("My view");
+            assertEquals(DBStatus.VOID, synchronizedView.getStatus());
+            assertTrue(synchronizedView.hasManagePermission());
+            final var displayed = device.display(synchronizedView);
+            assertEquals(List.of("A"), displayed.getColumns().stream().map(column -> column.getColumn().getTitle()).toList());
+            assertEquals(List.of("3", "1"), texts(displayed, a));
+        }
+
+        // Remove the filter on the other device and mark it as favorite
+        final var edited = tablet.view("My view");
+        edited.setTitle("Renamed");
+        edited.setFilter("[]");
+        edited.setFavorite(true);
+        edited.setStatus(DBStatus.LOCAL_EDITED);
+        tablet.db.getSavedViewDao().update(edited);
+        tablet.sync();
+        phone.sync();
+        assertTrue(phone.view("Renamed").isFavorite());
+        assertEquals(List.of("3", "2", "1"), texts(phone.display(phone.view("Renamed")), a));
+
+        final var deleted = phone.db.getSavedViewDao().get(view.getId());
+        deleted.setStatus(DBStatus.LOCAL_DELETED);
+        phone.db.getSavedViewDao().update(deleted);
+        phone.sync();
+        tablet.sync();
+        assertTrue(tablet.db.getSavedViewDao().getByTable(tablet.table().getId()).isEmpty());
+    }
+
+    /// Requires a second user who has no access to the table, only to two of its views
+    @Test
+    public void usesSharedViewsWithoutAccessToTheTable() throws Exception {
+        assumeNotNull(System.getenv("TABLES_LIVE_TEST_OTHER_USER"));
+        final var other = System.getenv("TABLES_LIVE_TEST_OTHER_USER");
+        final var a = phone.column("A").getColumn().getRemoteId();
+        final var b = phone.column("B").getColumn().getRemoteId();
+        phone.createRow("1", "x");
+        phone.createRow("2", "y");
+        phone.createView("Writable", List.of(new ViewColumn(a)), new FilterRule(a, FilterOperator.IS_NOT_EQUAL, "2"), new SortRule(a, false));
+        phone.createView("Readable", List.of(new ViewColumn(b)), new FilterRule(b, FilterOperator.IS_NOT_EMPTY, ""), new SortRule(b, false));
+        phone.sync();
+        phone.share(phone.view("Writable"), other, true);
+        phone.share(phone.view("Readable"), other, false);
+
+        final var otherPhone = new Device(other, System.getenv("TABLES_LIVE_TEST_OTHER_PASSWORD"));
+        try {
+            otherPhone.sync();
+            final var table = otherPhone.db.getTableDao().getTable(otherPhone.view("Writable").getTableId());
+            assertTrue(table.isViewOnly());
+            assertFalse(table.hasUpdatePermission());
+            assertEquals("Both views use the same table", table.getId(), otherPhone.view("Readable").getTableId());
+
+            final var writable = otherPhone.display(otherPhone.view("Writable"));
+            assertEquals(List.of("1"), texts(writable, a));
+            assertTrue(writable.getTable().hasUpdatePermission());
+            assertFalse(writable.getTable().hasManagePermission());
+            final var readable = otherPhone.display(otherPhone.view("Readable"));
+            assertEquals(List.of("x", "y"), texts(readable, b));
+            assertFalse(readable.getTable().hasUpdatePermission());
+
+            // Edit and create
+            final var columnA = writable.getColumns().get(0).getColumn();
+            final var edited = new FullData(EDataType.TEXT_LINE);
+            edited.getData().setColumnId(columnA.getId());
+            edited.getData().setRemoteColumnId(a);
+            edited.getData().getValue().setStringValue("1 edited");
+            otherPhone.rowStore.saveLocalEdits(writable.getRows().get(0).getRow(), List.of(edited), otherPhone.account().getTablesVersion());
+
+            final var row = new Row();
+            row.setAccountId(otherPhone.accountId);
+            row.setTableId(table.getId());
+            row.setCreatedInView(otherPhone.view("Writable").getId());
+            final var created = new FullData(EDataType.TEXT_LINE);
+            created.getData().setColumnId(columnA.getId());
+            created.getData().setRemoteColumnId(a);
+            created.getData().getValue().setStringValue("3 created");
+            otherPhone.rowStore.createLocalRow(row, List.of(created));
+            assertEquals("Visible before it is synchronized", List.of("1 edited", "3 created"), texts(otherPhone.display(otherPhone.view("Writable")), a));
+
+            otherPhone.sync();
+            phone.sync();
+            assertEquals(List.of("1 edited", "3 created"), texts(otherPhone.display(otherPhone.view("Writable")), a));
+            assertEquals(List.of("1 edited", "3 created"), texts(phone.display(phone.view("Writable")), a));
+            assertEquals("Columns which are not part of the view are kept", List.of("x", "y"), texts(phone.display(phone.view("Readable")), b));
+
+            // Delete
+            final var toDelete = otherPhone.display(otherPhone.view("Writable")).getRows().get(1).getRow();
+            toDelete.setStatus(DBStatus.LOCAL_DELETED);
+            otherPhone.db.getRowDao().update(toDelete);
+            otherPhone.sync();
+            phone.sync();
+            assertEquals(List.of("1 edited"), texts(phone.display(phone.view("Writable")), a));
+        } finally {
+            otherPhone.db.close();
+        }
+    }
+
+    private static List<String> texts(@NonNull FullTable fullTable, long columnRemoteId) {
+        return fullTable.getRows().stream()
+                .map(row -> row.getFullData().stream()
+                        .filter(data -> data.getData().getRemoteColumnId() == columnRemoteId)
+                        .findAny()
+                        .map(data -> data.getData().getValue().getStringValue())
+                        .orElse(null))
+                .toList();
+    }
+
     private class Device {
 
         private final TablesDatabase db = Room.inMemoryDatabaseBuilder(RuntimeEnvironment.getApplication(), TablesDatabase.class).allowMainThreadQueries().build();
@@ -385,10 +515,13 @@ public class LiveSyncTest {
         private final long accountId;
 
         private Device() {
-            final var user = System.getenv("TABLES_LIVE_TEST_USER");
+            this(System.getenv("TABLES_LIVE_TEST_USER"), System.getenv("TABLES_LIVE_TEST_PASSWORD"));
+        }
+
+        private Device(@NonNull String user, @NonNull String password) {
             final var url = System.getenv("TABLES_LIVE_TEST_URL");
             final var context = RuntimeEnvironment.getApplication();
-            server = new LiveRequestHelper(context, url, user, System.getenv("TABLES_LIVE_TEST_PASSWORD"));
+            server = new LiveRequestHelper(context, url, user, password);
             adapter = new AccountSyncAdapter(new SyncEnvironment(context, db, server), null);
 
             final var account = new Account();
@@ -419,6 +552,49 @@ public class LiveSyncTest {
                 assertTrue(cursor.moveToFirst());
                 return db.getTableDao().getTable(cursor.getLong(0));
             }
+        }
+
+        private SavedView createView(@NonNull String title, @NonNull List<ViewColumn> columns, @NonNull FilterRule filter, @NonNull SortRule sort) {
+            final var view = new SavedView();
+            view.setAccountId(accountId);
+            view.setTableId(table().getId());
+            view.setTitle(title);
+            view.setEmoji("👀");
+            view.setColumns(columns);
+            view.setFilter(ViewFilter.toJson(List.of(List.of(filter))));
+            view.setSort(List.of(sort));
+            view.setStatus(DBStatus.LOCAL_EDITED);
+            view.setId(db.getSavedViewDao().insert(view));
+            return view;
+        }
+
+        /// Other tests might run at the same time using the same account
+        private SavedView view(@NonNull String title) {
+            final var tableRemoteId = phone.table().getRemoteId();
+            final var tableId = db.getTableDao().getTableRemoteAndLocalIds(accountId, List.of(tableRemoteId)).get(tableRemoteId);
+            return db.getSavedViewDao().getByTable(tableId).stream()
+                    .filter(view -> title.equals(view.getTitle()))
+                    .findAny().orElseThrow();
+        }
+
+        private FullTable display(@NonNull SavedView view) {
+            final var fullTable = new FullTable();
+            fullTable.setAccount(account());
+            fullTable.setTable(db.getTableDao().getTable(view.getTableId()));
+            fullTable.setColumns(db.getColumnDao().getNotDeletedColumns(view.getTableId()));
+            final var rows = new ArrayList<FullRow>();
+            try (final var cursor = db.getOpenHelper().getReadableDatabase().query("SELECT id FROM `Row` WHERE tableId = " + view.getTableId())) {
+                while (cursor.moveToNext()) {
+                    rows.add(db.getRowDao().getFullRow(cursor.getLong(0)));
+                }
+            }
+            fullTable.setRows(rows);
+            return new ViewProcessor().apply(fullTable, view);
+        }
+
+        private void share(@NonNull SavedView view, @NonNull String user, boolean write) throws Exception {
+            final var response = server.v1.createShare(new CreateShareRequestV1Dto(view.getRemoteId(), "view", user, "user", true, write, write, write, false)).execute();
+            assertTrue(response.isSuccessful());
         }
 
         private void addSelectionColumn(@NonNull String title, @NonNull String... labels) {

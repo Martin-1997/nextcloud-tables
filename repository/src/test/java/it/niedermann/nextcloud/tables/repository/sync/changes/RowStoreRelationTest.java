@@ -19,7 +19,9 @@ import it.niedermann.nextcloud.tables.database.entity.Account;
 import it.niedermann.nextcloud.tables.database.entity.Column;
 import it.niedermann.nextcloud.tables.database.entity.Row;
 import it.niedermann.nextcloud.tables.database.entity.Table;
+import it.niedermann.nextcloud.tables.database.entity.UserGroup;
 import it.niedermann.nextcloud.tables.database.model.EDataType;
+import it.niedermann.nextcloud.tables.database.model.EUserGroupType;
 import it.niedermann.nextcloud.tables.database.model.FullData;
 import it.niedermann.nextcloud.tables.database.model.TablesVersion;
 
@@ -73,6 +75,32 @@ public class RowStoreRelationTest {
 
         save(null);
         assertFalse(db.getDataDao().getColumnIdAndFullData(row.getId()).containsKey(column.getId()));
+    }
+
+    /// Users and groups are stored in an own table, they got lost when creating a row
+    @Test
+    public void newRowKeepsUsers() {
+        final var userGroupColumn = new Column();
+        userGroupColumn.setAccountId(row.getAccountId());
+        userGroupColumn.setTableId(row.getTableId());
+        userGroupColumn.setRemoteId(8L);
+        userGroupColumn.setDataType(EDataType.USERGROUP);
+        userGroupColumn.setId(db.getColumnDao().insert(userGroupColumn));
+
+        final var fullData = new FullData(EDataType.USERGROUP);
+        fullData.getData().setColumnId(userGroupColumn.getId());
+        fullData.getData().setRemoteColumnId(8L);
+        final var bob = new UserGroup("bob", "Bob", EUserGroupType.USER);
+        bob.setAccountId(row.getAccountId());
+        fullData.setUserGroups(List.of(bob));
+
+        final var newRow = new Row();
+        newRow.setAccountId(row.getAccountId());
+        newRow.setTableId(row.getTableId());
+        rowStore.createLocalRow(newRow, List.of(fullData));
+
+        final var stored = db.getDataDao().getColumnIdAndFullData(newRow.getId()).get(userGroupColumn.getId());
+        assertEquals(List.of("bob"), stored.getUserGroups().stream().map(UserGroup::getRemoteId).toList());
     }
 
     private void save(Long rowRemoteId) {

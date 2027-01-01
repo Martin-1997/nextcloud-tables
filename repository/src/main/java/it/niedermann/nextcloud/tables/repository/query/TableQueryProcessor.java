@@ -16,7 +16,7 @@ public class TableQueryProcessor {
     /// @return the given table if there is nothing to apply, a copy otherwise
     @NonNull
     public FullTable apply(@NonNull FullTable fullTable, @Nullable TableQuery query) {
-        if (query == null || query.isEmpty() || query.tableId() != fullTable.getTable().getId()) {
+        if (query == null || query.isEmpty() || !query.belongsTo(fullTable)) {
             return fullTable;
         }
 

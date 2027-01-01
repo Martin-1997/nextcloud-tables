@@ -1,6 +1,7 @@
 package it.niedermann.nextcloud.tables.database.entity;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.room.ColumnInfo;
 import androidx.room.Entity;
 import androidx.room.ForeignKey;
@@ -39,6 +40,10 @@ public class Row extends AbstractTableRelatedEntity implements Comparable<Row> {
 
     private Instant lastEditAt;
 
+    /// Local ID of the [SavedView] in which the row has been created. `null` as soon as the row was fetched from the server.
+    @Nullable
+    private Long createdInView;
+
     public Row() {
         // Default constructor
     }
@@ -50,6 +55,7 @@ public class Row extends AbstractTableRelatedEntity implements Comparable<Row> {
         this.createdAt = row.getCreatedAt();
         this.lastEditBy = row.getLastEditBy();
         this.lastEditAt = row.getLastEditAt();
+        this.createdInView = row.getCreatedInView();
     }
 
     public String getCreatedBy() {
@@ -84,6 +90,15 @@ public class Row extends AbstractTableRelatedEntity implements Comparable<Row> {
         this.lastEditAt = lastEditAt;
     }
 
+    @Nullable
+    public Long getCreatedInView() {
+        return createdInView;
+    }
+
+    public void setCreatedInView(@Nullable Long createdInView) {
+        this.createdInView = createdInView;
+    }
+
     @NonNull
     @Override
     public String toString() {
@@ -104,12 +119,12 @@ public class Row extends AbstractTableRelatedEntity implements Comparable<Row> {
         if (o == null || getClass() != o.getClass()) return false;
         if (!super.equals(o)) return false;
         Row row = (Row) o;
-        return Objects.equals(createdBy, row.createdBy) && Objects.equals(createdAt, row.createdAt) && Objects.equals(lastEditBy, row.lastEditBy) && Objects.equals(lastEditAt, row.lastEditAt);
+        return Objects.equals(createdBy, row.createdBy) && Objects.equals(createdAt, row.createdAt) && Objects.equals(lastEditBy, row.lastEditBy) && Objects.equals(lastEditAt, row.lastEditAt) && Objects.equals(createdInView, row.createdInView);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(super.hashCode(), createdBy, createdAt, lastEditBy, lastEditAt);
+        return Objects.hash(super.hashCode(), createdBy, createdAt, lastEditBy, lastEditAt, createdInView);
     }
 
     @Override

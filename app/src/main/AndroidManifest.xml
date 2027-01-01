@@ -54,6 +54,11 @@
             android:label="@string/edit_table"
             android:parentActivityName=".features.main.MainActivity" />
         <activity
+            android:name=".features.view.edit.EditViewActivity"
+            android:exported="false"
+            android:label="@string/edit_view"
+            android:parentActivityName=".features.main.MainActivity" />
+        <activity
             android:name=".features.column.edit.EditColumnActivity"
             android:exported="false"
             android:label="@string/edit_column"

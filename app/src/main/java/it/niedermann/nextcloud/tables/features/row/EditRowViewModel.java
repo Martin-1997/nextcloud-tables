@@ -3,6 +3,9 @@ package it.niedermann.nextcloud.tables.features.row;
 import static java.util.Collections.emptyMap;
 import static java.util.concurrent.CompletableFuture.completedFuture;
 
+import it.niedermann.nextcloud.tables.database.entity.SavedView;
+import it.niedermann.nextcloud.tables.database.model.ViewColumn;
+import java.util.stream.Collectors;
 import android.app.Application;
 
 import androidx.annotation.NonNull;
@@ -45,14 +48,36 @@ public class EditRowViewModel extends AndroidViewModel {
         searchRepository = new SearchRepository(application);
     }
 
-    public CompletableFuture<List<FullColumn>> getNotDeletedColumns(@NonNull Table table) {
-        return tablesRepository.getNotDeletedColumns(table);
+    /// @return columns of the view or table whose values can be changed
+    public CompletableFuture<List<FullColumn>> getEditableColumns(@NonNull Table table, @Nullable SavedView view) {
+        final var viewColumns = Optional.ofNullable(view)
+                .map(SavedView::getColumns)
+                .orElseGet(Collections::emptyList);
+        final var readonlyColumns = viewColumns.stream()
+                .filter(ViewColumn::readonly)
+                .map(ViewColumn::columnRemoteId)
+                .collect(Collectors.toSet());
+        final var mandatoryColumns = viewColumns.stream()
+                .filter(ViewColumn::mandatory)
+                .map(ViewColumn::columnRemoteId)
+                .collect(Collectors.toSet());
+        return tablesRepository.getNotDeletedColumns(table, view)
+                .thenApply(columns -> columns.stream()
+                        .filter(column -> !readonlyColumns.contains(column.getColumn().getRemoteId()))
+                        .peek(column -> {
+                            if (mandatoryColumns.contains(column.getColumn().getRemoteId())) {
+                                column.getColumn().setMandatory(true);
+                            }
+                        })
+                        .toList());
     }
 
     public CompletableFuture<Void> createRow(@NonNull Account account,
                                              @NonNull Table table,
+                                             @Nullable SavedView view,
                                              @NonNull Collection<FullData> fullDataSet) {
         final var row = new Row();
+        row.setCreatedInView(view == null ? null : view.getId());
         row.setCreatedBy(account.getUserName());
         row.setCreatedAt(Instant.now());
         row.setLastEditBy(account.getUserName());

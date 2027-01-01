@@ -169,10 +169,10 @@ public class AccountRepository extends AbstractRepository {
 
     @AnyThread
     @NonNull
-    public CompletableFuture<Void> setCurrentTable(long accountId, @Nullable Long tableId) {
+    public CompletableFuture<Void> setCurrentTable(long accountId, @Nullable Long tableId, @Nullable Long viewId) {
         return runAsync(() -> {
             logger.info(() -> "PERF :: ----- setCurrentTable to " + tableId + " START ");
-            db.getAccountDao().updateCurrentTable(accountId, tableId);
+            db.getAccountDao().updateCurrentTable(accountId, tableId, viewId);
             logger.info(() -> "PERF :: ----- setCurrentTable to " + tableId + " FINISH ");
         }, db.getUserInteractionWriteExecutor());
     }

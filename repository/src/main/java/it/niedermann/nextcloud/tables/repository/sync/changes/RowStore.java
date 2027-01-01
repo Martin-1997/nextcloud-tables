@@ -46,6 +46,20 @@ public class RowStore {
 
     // region User interaction
 
+    /// Persists a row which does not yet exist on the server including all of its cells. Both must happen at once, otherwise
+    /// a synchronization running at the same time could push an incomplete row.
+    public void createLocalRow(@NonNull Row row, @NonNull Collection<FullData> fullDataSet) {
+        db.runInTransaction(() -> {
+            row.setStatus(DBStatus.LOCAL_EDITED);
+            row.setId(db.getRowDao().insert(row));
+
+            for (final var fullData : fullDataSet) {
+                fullData.getData().setRowId(row.getId());
+                writeData(row.getAccountId(), fullData);
+            }
+        });
+    }
+
     /// Persists only those cells of `fullDataSet` that differ from the stored ones and remembers their previous values.
     public void saveLocalEdits(@NonNull Row row,
                                @NonNull Collection<FullData> fullDataSet,

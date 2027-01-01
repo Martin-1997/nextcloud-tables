@@ -2,6 +2,8 @@ package it.niedermann.nextcloud.tables.database.model;
 
 import static java.util.Objects.requireNonNull;
 
+import androidx.room.Ignore;
+import it.niedermann.nextcloud.tables.database.entity.SavedView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.room.Embedded;
@@ -48,6 +50,11 @@ public class FullTable {
 
     private int rowCount;
 
+    /// The displayed view, `null` if all rows and columns of the table are displayed
+    @Ignore
+    @Nullable
+    private SavedView view;
+
     public FullTable() {
         // Default constructor
     }
@@ -58,6 +65,7 @@ public class FullTable {
         columns = new ArrayList<>(fullTable.getColumns());
         rows = new ArrayList<>(fullTable.getRows());
         rowCount = fullTable.rowCount;
+        view = fullTable.view;
     }
 
     @NonNull
@@ -94,6 +102,15 @@ public class FullTable {
 
     public void setRows(@NonNull List<FullRow> rows) {
         this.rows = rows;
+    }
+
+    @Nullable
+    public SavedView getView() {
+        return view;
+    }
+
+    public void setView(@Nullable SavedView view) {
+        this.view = view;
     }
 
     public int getRowCount() {

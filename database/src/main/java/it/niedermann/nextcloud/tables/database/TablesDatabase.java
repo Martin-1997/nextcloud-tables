@@ -23,6 +23,7 @@ import it.niedermann.nextcloud.tables.database.converter.SortRulesConverter;
 import it.niedermann.nextcloud.tables.database.converter.UriConverter;
 import it.niedermann.nextcloud.tables.database.converter.UserGroupTypeConverter;
 import it.niedermann.nextcloud.tables.database.converter.VersionConverter;
+import it.niedermann.nextcloud.tables.database.converter.ViewColumnsConverter;
 import it.niedermann.nextcloud.tables.database.dao.AccountDao;
 import it.niedermann.nextcloud.tables.database.dao.ColumnDao;
 import it.niedermann.nextcloud.tables.database.dao.DataDao;
@@ -34,6 +35,7 @@ import it.niedermann.nextcloud.tables.database.dao.LinkValueDao;
 import it.niedermann.nextcloud.tables.database.dao.LocalChangeDao;
 import it.niedermann.nextcloud.tables.database.dao.RelationOptionDao;
 import it.niedermann.nextcloud.tables.database.dao.RowDao;
+import it.niedermann.nextcloud.tables.database.dao.SavedViewDao;
 import it.niedermann.nextcloud.tables.database.dao.SearchProviderDao;
 import it.niedermann.nextcloud.tables.database.dao.SelectionOptionDao;
 import it.niedermann.nextcloud.tables.database.dao.TableDao;
@@ -49,6 +51,7 @@ import it.niedermann.nextcloud.tables.database.entity.LinkValue;
 import it.niedermann.nextcloud.tables.database.entity.LocalChange;
 import it.niedermann.nextcloud.tables.database.entity.RelationOption;
 import it.niedermann.nextcloud.tables.database.entity.Row;
+import it.niedermann.nextcloud.tables.database.entity.SavedView;
 import it.niedermann.nextcloud.tables.database.entity.SearchProvider;
 import it.niedermann.nextcloud.tables.database.entity.SelectionOption;
 import it.niedermann.nextcloud.tables.database.entity.Table;
@@ -80,6 +83,7 @@ import it.niedermann.nextcloud.tables.shared.SharedExecutors;
                 LinkValue.class,
                 LocalChange.class,
                 RelationOption.class,
+                SavedView.class,
         },
         autoMigrations = {
                 @AutoMigration(from = 3, to = 4, spec = Migration_3_4.class),
@@ -88,8 +92,9 @@ import it.niedermann.nextcloud.tables.shared.SharedExecutors;
                 @AutoMigration(from = 7, to = 8),
                 @AutoMigration(from = 8, to = 9),
                 @AutoMigration(from = 9, to = 10),
+                @AutoMigration(from = 10, to = 11),
         },
-        version = 10
+        version = 11
 )
 @TypeConverters({
         DBStatusConverter.class,
@@ -99,6 +104,7 @@ import it.niedermann.nextcloud.tables.shared.SharedExecutors;
         JsonElementConverter.class,
         LongListConverter.class,
         SortRulesConverter.class,
+        ViewColumnsConverter.class,
         VersionConverter.class,
         UserGroupTypeConverter.class,
         EDataTypeConverter.class,
@@ -205,4 +211,6 @@ public abstract class TablesDatabase extends RoomDatabase {
     public abstract LocalChangeDao getLocalChangeDao();
 
     public abstract RelationOptionDao getRelationOptionDao();
+
+    public abstract SavedViewDao getSavedViewDao();
 }

@@ -67,7 +67,17 @@ public interface RowDao extends GenericDao<Row> {
             INNER JOIN `Table` t
             ON t.id == r.tableId
             WHERE r.accountId = :accountId
-            AND (t.isShared == 0 OR t.manage == 1 OR t.`delete` == 1)
+            AND (
+                t.isShared == 0
+                OR t.manage == 1
+                OR t.`delete` == 1
+                OR EXISTS(
+                    SELECT v.id
+                    FROM SavedView v
+                    WHERE v.tableId = t.id
+                    AND (v.isShared == 0 OR v.manage == 1 OR v.`delete` == 1)
+                )
+            )
             AND t.id = :tableId
             AND r.status IS 'LOCAL_DELETED'
             """)
@@ -81,7 +91,17 @@ public interface RowDao extends GenericDao<Row> {
             ON t.id == r.tableId
             WHERE t.accountId = :accountId
             AND t.id = :tableId
-            AND (t.isShared == 0 OR t.manage == 1 OR t.`update` == 1)
+            AND (
+                t.isShared == 0
+                OR t.manage == 1
+                OR t.`update` == 1
+                OR EXISTS(
+                    SELECT v.id
+                    FROM SavedView v
+                    WHERE v.tableId = t.id
+                    AND (v.isShared == 0 OR v.manage == 1 OR v.`update` == 1)
+                )
+            )
             AND r.accountId = :accountId
             AND r.remoteId IS NOT NULL
             AND r.status IS 'LOCAL_EDITED'
@@ -95,7 +115,17 @@ public interface RowDao extends GenericDao<Row> {
             INNER JOIN `Table` t
             ON t.id == r.tableId
             WHERE r.accountId = :accountId
-            AND (t.isShared == 0 OR t.manage == 1 OR t.`update` == 1)
+            AND (
+                t.isShared == 0
+                OR t.manage == 1
+                OR t.`create` == 1
+                OR EXISTS(
+                    SELECT v.id
+                    FROM SavedView v
+                    WHERE v.tableId = t.id
+                    AND (v.isShared == 0 OR v.manage == 1 OR v.`create` == 1)
+                )
+            )
             AND t.id = :tableId
             AND r.remoteId IS NULL
             AND r.status IS 'LOCAL_EDITED'

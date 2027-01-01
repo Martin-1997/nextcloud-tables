@@ -1,5 +1,9 @@
 package it.niedermann.nextcloud.tables.features.main;
 
+import it.niedermann.nextcloud.tables.database.entity.SavedView;
+import it.niedermann.nextcloud.tables.features.view.edit.EditViewActivity;
+import androidx.appcompat.widget.PopupMenu;
+import java.util.concurrent.CompletableFuture;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.view.Menu;
@@ -54,6 +58,9 @@ import it.niedermann.nextcloud.tables.util.TableFormatter;
 public class MainActivity extends AppCompatActivity {
 
     private static final Logger logger = Logger.getLogger(MainActivity.class.getSimpleName());
+
+    /// Views are displayed below their table
+    private static final String VIEW_INDENTATION = "\u2003";
 
     private final AvatarUtil avatarUtil = new AvatarUtil();
     private ActivityMainBinding binding;
@@ -148,7 +155,7 @@ public class MainActivity extends AppCompatActivity {
         });
 
         mainViewModel.getTables().observe(this, this::updateSidebarMenu);
-        mainViewModel.getCurrentTable().observe(this, accountAndTable -> applyCurrentTable(accountAndTable.account(), accountAndTable.table()));
+        mainViewModel.getCurrentTable().observe(this, accountAndTable -> applyCurrentTable(accountAndTable.account(), accountAndTable.table(), accountAndTable.view()));
 
         binding.toolbar.setOnClickListener(view -> {
             if (binding.fragment.getFragment() instanceof ViewTableFragment viewTableFragment) {
@@ -157,9 +164,9 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-    private void applyCurrentTable(@Nullable Account account, @Nullable Table table) {
+    private void applyCurrentTable(@Nullable Account account, @Nullable Table table, @Nullable SavedView view) {
         if (account != null && table != null) {
-            binding.fab.setOnClickListener(v -> startActivity(EditRowActivity.createAddIntent(this, account, table)));
+            binding.fab.setOnClickListener(v -> startActivity(EditRowActivity.createAddIntent(this, account, table, view)));
             binding.fab.setEnabled(true);
         }
 
@@ -184,9 +191,10 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        addMenuGroup(menu, tables.getAccount(), getString(R.string.navigation_favorites), tables.getFavorites(), () -> updateSidebarMenu(tables));
-        addMenuGroup(menu, tables.getAccount(), getString(R.string.navigation_tables), tables.getTables(), () -> updateSidebarMenu(tables));
-        addMenuGroup(menu, tables.getAccount(), getString(R.string.navigation_archived), tables.getArchived(), () -> updateSidebarMenu(tables));
+        addMenuGroup(menu, tables.getAccount(), getString(R.string.navigation_favorites), tables, tables.getFavorites(), tables.getFavoriteViews(), () -> updateSidebarMenu(tables));
+        addMenuGroup(menu, tables.getAccount(), getString(R.string.navigation_tables), tables, tables.getTables(), List.of(), () -> updateSidebarMenu(tables));
+        addMenuGroup(menu, tables.getAccount(), getString(R.string.navigation_archived), tables, tables.getArchived(), List.of(), () -> updateSidebarMenu(tables));
+        addMenuGroup(menu, tables.getAccount(), getString(R.string.navigation_shared_views), tables, List.of(), tables.getViewsWithoutTable(), () -> updateSidebarMenu(tables));
 
         // setActionView required to avoid inconsistencies when menu item order or grouping changes (table context menu appears next to static items)
 
@@ -214,13 +222,16 @@ public class MainActivity extends AppCompatActivity {
     private void addMenuGroup(@NonNull Menu menu,
                               @NonNull Account account,
                               @NonNull String groupName,
+                              @NonNull MainViewModel.TablesPerAccount tablesPerAccount,
                               @NonNull List<Table> tables,
+                              @NonNull List<SavedView> views,
                               @NonNull Runnable onMenuItemChanged) {
-        if (tables.isEmpty()) {
+        if (tables.isEmpty() && views.isEmpty()) {
             return;
         }
 
         final var subMenu = menu.addSubMenu(groupName);
+        views.forEach(view -> addViewMenuItem(subMenu, account, view, "", onMenuItemChanged));
         for (int i = 0; i < tables.size(); i++) {
             final var table = tables.get(i);
             final AppCompatImageButton contextMenu;
@@ -257,6 +268,10 @@ public class MainActivity extends AppCompatActivity {
                             }
                             return true;
 
+                        } else if (id == R.id.create_view) {
+                            startActivity(EditViewActivity.createIntent(this, account, table, new SavedView()));
+                            return true;
+
                         } else if (id == R.id.manage_columns) {
                             startActivity(ManageColumnsActivity.createIntent(this, account, table));
                             return true;
@@ -289,21 +304,79 @@ public class MainActivity extends AppCompatActivity {
                     .setCheckable(true)
                     .setIcon(new EmojiDrawable(this, table.getEmoji()));
 
-            if (contextMenu == null) {
-                tableMenuItem
-                        .setActionView(new View(this));
+            tableMenuItem
+                    .setActionView(contextMenu == null ? new View(this) : contextMenu)
+                    .setOnMenuItemClickListener(item -> {
+                        openTable(account, table.getId(), null);
+                        return true;
+                    });
 
-            } else {
-                tableMenuItem
-                        .setActionView(contextMenu)
-                        .setOnMenuItemClickListener(item -> {
-                            binding.drawerLayout.close();
-                            binding.fab.setEnabled(false);
-                            mainViewModel.setCurrentTable(account, table);
-                            return true;
-                        });
-            }
+            tablesPerAccount.getViews(table).forEach(view -> addViewMenuItem(subMenu, account, view, VIEW_INDENTATION, onMenuItemChanged));
         }
+    }
+
+    private void openTable(@NonNull Account account, long tableId, @Nullable Long viewId) {
+        binding.drawerLayout.close();
+        binding.fab.setEnabled(false);
+        mainViewModel.setCurrentTable(account, tableId, viewId);
+    }
+
+    private void addViewMenuItem(@NonNull Menu menu,
+                                 @NonNull Account account,
+                                 @NonNull SavedView view,
+                                 @NonNull String indentation,
+                                 @NonNull Runnable onMenuItemChanged) {
+        final var contextMenu = new AppCompatImageButton(this);
+        contextMenu.setBackgroundDrawable(null);
+        contextMenu.setImageDrawable(ContextCompat.getDrawable(this, R.drawable.ic_menu));
+        contextMenu.setOnClickListener(v -> {
+            final var popup = new PopupMenu(this, contextMenu);
+            popup.inflate(R.menu.context_menu_view);
+            popup.getMenu().findItem(R.id.edit_view).setVisible(view.hasManagePermission());
+            popup.getMenu().findItem(R.id.delete_view).setVisible(view.hasManagePermission());
+            popup.getMenu().findItem(R.id.favorite_view).setTitle(view.isFavorite() ? R.string.remove_view_from_favorites : R.string.add_view_to_favorites);
+            popup.setOnMenuItemClickListener(item -> {
+                final var id = item.getItemId();
+
+                if (id == R.id.edit_view) {
+                    final var table = new Table();
+                    table.setId(view.getTableId());
+                    startActivity(EditViewActivity.createIntent(this, account, table, view));
+
+                } else if (id == R.id.favorite_view) {
+                    showException(account, mainViewModel.toggleFavorite(account, view));
+                    view.setFavorite(!view.isFavorite());
+                    onMenuItemChanged.run();
+
+                } else if (id == R.id.delete_view) {
+                    new MaterialAlertDialogBuilder(this)
+                            .setTitle(getString(R.string.delete_item, view.getTitle()))
+                            .setMessage(getString(R.string.delete_view_message, view.getTitle()))
+                            .setPositiveButton(R.string.simple_delete, (dialog, which) -> showException(account, mainViewModel.deleteView(account, view)))
+                            .setNeutralButton(android.R.string.cancel, null)
+                            .show();
+                }
+                return true;
+            });
+            popup.show();
+        });
+
+        menu.add(Menu.NONE, 0, Menu.NONE, indentation + view.getTitle())
+                .setCheckable(true)
+                .setIcon(new EmojiDrawable(this, view.getEmoji()))
+                .setActionView(contextMenu)
+                .setOnMenuItemClickListener(item -> {
+                    openTable(account, view.getTableId(), view.getId());
+                    return true;
+                });
+    }
+
+    private void showException(@NonNull Account account, @NonNull CompletableFuture<Void> future) {
+        future.whenCompleteAsync((result, exception) -> {
+            if (exception != null && getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED)) {
+                ExceptionDialogFragment.newInstance(exception, account).show(getSupportFragmentManager(), ExceptionDialogFragment.class.getSimpleName());
+            }
+        }, ContextCompat.getMainExecutor(this));
     }
 
     @Override
@@ -317,6 +390,11 @@ public class MainActivity extends AppCompatActivity {
         final var id = item.getItemId();
         if (id == R.id.account_switcher) {
             AccountSwitcherDialog.newInstance().show(getSupportFragmentManager(), AccountSwitcherDialog.class.getSimpleName());
+        } else if (id == R.id.save_as_view) {
+            if (binding.fragment.getFragment() instanceof ViewTableFragment viewTableFragment) {
+                viewTableFragment.saveAsView();
+            }
+            return true;
         } else if (id == R.id.export_csv) {
             if (binding.fragment.getFragment() instanceof ViewTableFragment viewTableFragment) {
                 viewTableFragment.exportCsv();
