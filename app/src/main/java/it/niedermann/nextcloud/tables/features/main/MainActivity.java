@@ -1,10 +1,13 @@
 package it.niedermann.nextcloud.tables.features.main;
 
+import it.niedermann.nextcloud.tables.features.history.HistoryActivity;
 import it.niedermann.nextcloud.tables.features.importfile.ImportActivity;
 import it.niedermann.nextcloud.tables.features.share.ManageSharesActivity;
+import it.niedermann.nextcloud.tables.repository.activity.ActivityTarget;
 import it.niedermann.nextcloud.tables.repository.share.ShareTarget;
 import it.niedermann.nextcloud.tables.database.entity.SavedView;
 import it.niedermann.nextcloud.tables.features.view.edit.EditViewActivity;
+import android.content.Intent;
 import androidx.appcompat.widget.PopupMenu;
 import java.util.concurrent.CompletableFuture;
 import android.graphics.drawable.Drawable;
@@ -66,6 +69,9 @@ public class MainActivity extends AppCompatActivity {
 
     private final AvatarUtil avatarUtil = new AvatarUtil();
     private ActivityMainBinding binding;
+    /// `null` if there is no current table or the server does not provide activities
+    @Nullable
+    private Intent activityIntent;
     private MainViewModel mainViewModel;
 
     @Override
@@ -172,6 +178,12 @@ public class MainActivity extends AppCompatActivity {
             binding.fab.setEnabled(true);
         }
 
+        final var isSynchronized = table != null && (view == null ? table.getRemoteId() : view.getRemoteId()) != null;
+        activityIntent = account != null && account.isActivityEnabled() && isSynchronized
+                ? HistoryActivity.createIntent(this, account, ActivityTarget.of(table, view))
+                : null;
+        updateActivityMenuItem();
+
         final var hasCreatePermission = Optional
                 .ofNullable(table)
                 .map(Table::hasCreatePermission)
@@ -181,6 +193,14 @@ public class MainActivity extends AppCompatActivity {
         binding.toolbar.setHint(table == null
                 ? getString(R.string.choose_table_from_the_sidebar)
                 : TableFormatter.getTitleWithEmoji(table));
+    }
+
+    /// The menu might be created before or after the current table is known
+    private void updateActivityMenuItem() {
+        final var item = binding.toolbar.getMenu().findItem(R.id.activity);
+        if (item != null) {
+            item.setVisible(activityIntent != null);
+        }
     }
 
     private void updateSidebarMenu(@Nullable MainViewModel.TablesPerAccount tables) {
@@ -398,6 +418,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.menu_main_toolbar, menu);
+        menu.findItem(R.id.activity).setVisible(activityIntent != null);
         return true;
     }
 
@@ -414,6 +435,11 @@ public class MainActivity extends AppCompatActivity {
         } else if (id == R.id.export_csv) {
             if (binding.fragment.getFragment() instanceof ViewTableFragment viewTableFragment) {
                 viewTableFragment.exportCsv();
+            }
+            return true;
+        } else if (id == R.id.activity) {
+            if (activityIntent != null) {
+                startActivity(activityIntent);
             }
             return true;
         } else if (id == R.id.import_file) {

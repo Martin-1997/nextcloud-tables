@@ -331,4 +331,9 @@
     <string name="import_result_columns">New columns: %1$d</string>
     <string name="import_result_parsing_errors">Values that did not match their column and were left empty: %1$d</string>
     <string name="import_result_errors">Other errors: %1$d</string>
+
+    <string name="activity">Activity</string>
+    <string name="activity_row">Activity of this row</string>
+    <string name="activity_empty">There are no activities yet.</string>
+    <string name="activity_load_more">Load older activities</string>
 </resources>

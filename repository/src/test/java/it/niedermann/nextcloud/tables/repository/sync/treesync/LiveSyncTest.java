@@ -8,8 +8,10 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeNotNull;
 
+import it.niedermann.nextcloud.tables.repository.ActivityRepository;
 import it.niedermann.nextcloud.tables.repository.ImportRepository;
 import it.niedermann.nextcloud.tables.repository.ShareRepository;
+import it.niedermann.nextcloud.tables.repository.activity.ActivityTarget;
 import it.niedermann.nextcloud.tables.repository.importer.ColumnMapping;
 import it.niedermann.nextcloud.tables.repository.importer.ImportColumn;
 import it.niedermann.nextcloud.tables.repository.importer.ImportFile;
@@ -137,6 +139,29 @@ public class LiveSyncTest {
 
         final var exception = assertThrows(CompletionException.class, () -> repository.createLink(account, target, "a").join());
         assertTrue("The password policy is explained", exception.getCause() instanceof RequestRejectedException);
+    }
+
+    @Test
+    public void displaysActivities() {
+        assertTrue(phone.account().isActivityEnabled());
+        phone.createRow("a", "b");
+        phone.sync();
+        phone.edit("A", "changed");
+        phone.sync();
+
+        final var repository = new ActivityRepository(RuntimeEnvironment.getApplication(), phone.server);
+        final var ofRow = repository.getActivities(phone.account(), ActivityTarget.of(phone.table(), phone.row()), ActivityRepository.LATEST).join();
+        assertEquals("Created and updated", 2, ofRow.activities().size());
+        assertNull(ofRow.next());
+        assertNotNull(ofRow.activities().get(0).dateTime());
+        assertTrue(ofRow.activities().get(0).id() > ofRow.activities().get(1).id());
+
+        final var ofTable = repository.getActivities(phone.account(), ActivityTarget.of(phone.table(), (SavedView) null), ActivityRepository.LATEST).join();
+        assertTrue("Includes the activities of its rows", ofTable.activities().containsAll(ofRow.activities()));
+        assertTrue(ofTable.activities().stream().anyMatch(activity -> activity.text().contains(tableTitle) && !ofRow.activities().contains(activity)));
+
+        final var unknown = new ActivityTarget(ActivityTarget.Type.ROW, Integer.MAX_VALUE, "");
+        assertEquals(List.of(), repository.getActivities(phone.account(), unknown, ActivityRepository.LATEST).join().activities());
     }
 
     @Test

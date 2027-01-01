@@ -81,6 +81,7 @@ class CapabilitiesSyncAdapter extends AbstractPullOnlySyncAdapter {
 
                         entity.setTablesVersion(tablesVersion);
                         entity.setNextcloudVersion(nextcloudVersion);
+                        entity.setActivityEnabled(body.ocs().data().capabilities().activity() != null);
                         entity.setCapabilitiesETag(response.headers().get(HEADER_ETAG));
                         entity.setColor(Color.parseColor(ColorUtil.formatColorToParsableHexString(body.ocs().data().capabilities().theming().color())));
                         yield Optional.of(entity);

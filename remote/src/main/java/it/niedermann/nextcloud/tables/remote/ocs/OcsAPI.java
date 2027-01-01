@@ -12,6 +12,7 @@ import com.nextcloud.android.sso.model.ocs.OcsUser;
 import java.util.List;
 
 import it.niedermann.nextcloud.tables.remote.ocs.model.CapabilitiesResponse;
+import it.niedermann.nextcloud.tables.remote.ocs.model.OcsActivity;
 import it.niedermann.nextcloud.tables.remote.ocs.model.OcsAutocompleteResult;
 import it.niedermann.nextcloud.tables.remote.ocs.model.OcsSearchProvider;
 import it.niedermann.nextcloud.tables.remote.ocs.model.OcsSearchResult;
@@ -43,6 +44,22 @@ public interface OcsAPI {
                                                               @Query("itemType") @Nullable List<Integer> itemType,
                                                               @Query("itemId") @Nullable Long itemId,
                                                               @Query("limit") int limit);
+
+    /// Responds with status `304` if there are no activities
+    ///
+    /// @param filter for example `tables`
+    /// @param since  only activities which are older than this ID, `0` for the latest ones
+    @GET("apps/activity/api/v2/activity/{filter}?format=json")
+    Call<OcsResponse<List<OcsActivity>>> getActivities(@Path("filter") @NonNull String filter,
+                                                       @Query("since") long since,
+                                                       @Query("limit") int limit);
+
+    /// @see #getActivities(String, long, int)
+    @GET("apps/activity/api/v2/activity/filter?format=json")
+    Call<OcsResponse<List<OcsActivity>>> getActivitiesOfObject(@Query("object_type") @NonNull String objectType,
+                                                               @Query("object_id") long objectId,
+                                                               @Query("since") long since,
+                                                               @Query("limit") int limit);
 
     @GET("search/providers?format=json")
     Call<OcsResponse<List<OcsSearchProvider>>> getSearchProviders();

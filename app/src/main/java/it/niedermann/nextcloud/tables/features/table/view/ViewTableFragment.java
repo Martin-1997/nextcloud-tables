@@ -1,5 +1,6 @@
 package it.niedermann.nextcloud.tables.features.table.view;
 
+import it.niedermann.nextcloud.tables.features.history.HistoryActivity;
 import it.niedermann.nextcloud.tables.features.importfile.ImportActivity;
 import it.niedermann.nextcloud.tables.features.row.EditCellBottomSheet;
 import it.niedermann.nextcloud.tables.database.model.FullColumn;
@@ -45,6 +46,7 @@ import java.util.logging.Logger;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import com.google.android.material.chip.Chip;
+import it.niedermann.nextcloud.tables.repository.activity.ActivityTarget;
 import it.niedermann.nextcloud.tables.util.SimpleTextWatcher;
 import it.niedermann.nextcloud.tables.util.CsvExporter;
 import it.niedermann.nextcloud.tables.util.FilterFormatter;
@@ -516,7 +518,8 @@ public class ViewTableFragment extends Fragment {
                              @NonNull FullRow row,
                              @NonNull View anchor,
                              @Nullable FullColumn column) {
-        if (!fullTable.getTable().hasUpdatePermission() && !fullTable.getTable().hasDeletePermission() && !fullTable.getTable().hasCreatePermission()) {
+        final var hasActivity = state.account().isActivityEnabled() && row.getRow().getRemoteId() != null;
+        if (!hasActivity && !fullTable.getTable().hasUpdatePermission() && !fullTable.getTable().hasDeletePermission() && !fullTable.getTable().hasCreatePermission()) {
             logger.info(() -> "Insufficient permissions: " + EPermissionV2Dto.UPDATE + ", " + EPermissionV2Dto.DELETE);
             return;
         }
@@ -528,6 +531,7 @@ public class ViewTableFragment extends Fragment {
 
         menu.findItem(R.id.edit_row).setVisible(fullTable.getTable().hasUpdatePermission());
         menu.findItem(R.id.duplicate_row).setVisible(fullTable.getTable().hasCreatePermission());
+        menu.findItem(R.id.activity_row).setVisible(hasActivity);
         menu.findItem(R.id.delete_row).setVisible(fullTable.getTable().hasDeletePermission());
 
         menu.findItem(R.id.edit_cell).setVisible(column != null && EditCellBottomSheet.canEdit(fullTable, column));
@@ -541,6 +545,9 @@ public class ViewTableFragment extends Fragment {
 
             } else if (item.getItemId() == R.id.duplicate_row) {
                 startActivity(EditRowActivity.createDuplicateIntent(requireContext(), state.account(), fullTable.getTable(), fullTable.getView(), row.getRow()));
+
+            } else if (item.getItemId() == R.id.activity_row) {
+                startActivity(HistoryActivity.createIntent(requireContext(), state.account(), ActivityTarget.of(fullTable.getTable(), row.getRow())));
 
             } else if (item.getItemId() == R.id.delete_row) {
                 new MaterialAlertDialogBuilder(requireContext())
