@@ -304,4 +304,5 @@
     <!-- TRANSLATORS Name of a setting and its value, for example "Title: Automatic" -->
     <string name="view_card_source">%1$s: %2$s</string>
     <string name="view_card_untitled">Untitled</string>
+    <string name="edit_cell">Edit cell</string>
 </resources>

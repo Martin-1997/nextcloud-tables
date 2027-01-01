@@ -1,5 +1,7 @@
 package it.niedermann.nextcloud.tables.features.table.view;
 
+import it.niedermann.nextcloud.tables.features.row.EditCellBottomSheet;
+import it.niedermann.nextcloud.tables.database.model.FullColumn;
 import androidx.recyclerview.widget.StaggeredGridLayoutManager;
 import it.niedermann.nextcloud.tables.database.model.EViewLayout;
 import it.niedermann.nextcloud.tables.database.model.FullRow;
@@ -56,7 +58,6 @@ import it.niedermann.nextcloud.tables.features.column.edit.EditColumnActivity;
 import it.niedermann.nextcloud.tables.features.exception.ExceptionDialogFragment;
 import it.niedermann.nextcloud.tables.features.main.MainViewModel;
 import it.niedermann.nextcloud.tables.features.row.EditRowActivity;
-import it.niedermann.nextcloud.tables.features.table.view.viewholder.CellViewHolder;
 import it.niedermann.nextcloud.tables.features.table.view.viewholder.CellViewHolderFactory;
 import it.niedermann.nextcloud.tables.remote.tablesV2.model.EPermissionV2Dto;
 import it.niedermann.nextcloud.tables.repository.defaults.DataTypeDefaultServiceRegistry;
@@ -404,7 +405,12 @@ public class ViewTableFragment extends Fragment {
                     return;
                 }
 
-                startActivity(EditRowActivity.createEditIntent(requireContext(), state.account(), fullTable.getTable(), view, row.getRow()));
+                final var column = adapter.getColumnHeaderItem(columnPosition);
+                if (column != null && EditCellBottomSheet.isPreferred(column) && EditCellBottomSheet.canEdit(fullTable, column)) {
+                    editCell(state, fullTable, row, column);
+                } else {
+                    startActivity(EditRowActivity.createEditIntent(requireContext(), state.account(), fullTable.getTable(), view, row.getRow()));
+                }
             }
 
             @Override
@@ -414,7 +420,7 @@ public class ViewTableFragment extends Fragment {
                     ExceptionDialogFragment.newInstance(new IllegalStateException("No row header at position " + rowPosition), state.account()).show(getChildFragmentManager(), ExceptionDialogFragment.class.getSimpleName());
                     return;
                 }
-                showRowMenu(state, fullTable, row, cellView.itemView, cellView instanceof CellViewHolder cellViewHolder ? cellViewHolder : null);
+                showRowMenu(state, fullTable, row, cellView.itemView, adapter.getColumnHeaderItem(columnPosition));
             }
 
             @Override
@@ -481,12 +487,18 @@ public class ViewTableFragment extends Fragment {
         });
     }
 
-    /// @param cellView `null` if the whole row is displayed by the `anchor`
+    private void editCell(@NonNull ViewTableViewModel.UiState state, @NonNull FullTable fullTable, @NonNull FullRow row, @NonNull FullColumn column) {
+        if (!getChildFragmentManager().isStateSaved() && getChildFragmentManager().findFragmentByTag(EditCellBottomSheet.class.getSimpleName()) == null) {
+            EditCellBottomSheet.newInstance(state.account(), fullTable, row.getRow(), column).show(getChildFragmentManager(), EditCellBottomSheet.class.getSimpleName());
+        }
+    }
+
+    /// @param column `null` if the whole row is displayed by the `anchor`
     private void showRowMenu(@NonNull ViewTableViewModel.UiState state,
                              @NonNull FullTable fullTable,
                              @NonNull FullRow row,
                              @NonNull View anchor,
-                             @Nullable CellViewHolder cellView) {
+                             @Nullable FullColumn column) {
         if (!fullTable.getTable().hasUpdatePermission() && !fullTable.getTable().hasDeletePermission() && !fullTable.getTable().hasCreatePermission()) {
             logger.info(() -> "Insufficient permissions: " + EPermissionV2Dto.UPDATE + ", " + EPermissionV2Dto.DELETE);
             return;
@@ -501,23 +513,13 @@ public class ViewTableFragment extends Fragment {
         menu.findItem(R.id.duplicate_row).setVisible(fullTable.getTable().hasCreatePermission());
         menu.findItem(R.id.delete_row).setVisible(fullTable.getTable().hasDeletePermission());
 
-        final var quickActionMenuItem = menu.findItem(R.id.quick_action);
-        if (fullTable.getTable().hasUpdatePermission() && cellView != null) {
-
-            cellView.getQuickActionProvider().ifPresentOrElse(
-                    quickActionProvider -> {
-                        quickActionMenuItem.setVisible(true);
-                        quickActionMenuItem.setTitle(quickActionProvider.title());
-                    },
-                    () -> quickActionMenuItem.setVisible(false)
-            );
-
-        } else {
-            quickActionMenuItem.setVisible(false);
-        }
+        menu.findItem(R.id.edit_cell).setVisible(column != null && EditCellBottomSheet.canEdit(fullTable, column));
 
         popup.setOnMenuItemClickListener(item -> {
-            if (item.getItemId() == R.id.edit_row) {
+            if (item.getItemId() == R.id.edit_cell && column != null) {
+                editCell(state, fullTable, row, column);
+
+            } else if (item.getItemId() == R.id.edit_row) {
                 startActivity(EditRowActivity.createEditIntent(requireContext(), state.account(), fullTable.getTable(), fullTable.getView(), row.getRow()));
 
             } else if (item.getItemId() == R.id.duplicate_row) {
