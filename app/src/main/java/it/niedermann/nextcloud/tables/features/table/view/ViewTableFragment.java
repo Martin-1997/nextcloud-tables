@@ -25,6 +25,14 @@ import java.util.Optional;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import com.google.android.material.chip.Chip;
+import it.niedermann.nextcloud.tables.util.SimpleTextWatcher;
+import it.niedermann.nextcloud.tables.util.FilterFormatter;
+import it.niedermann.nextcloud.tables.repository.query.TableQuery;
+import it.niedermann.nextcloud.tables.database.model.FullTable;
+import it.niedermann.nextcloud.tables.database.model.FilterOperator;
 import it.niedermann.nextcloud.tables.R;
 import it.niedermann.nextcloud.tables.database.entity.Column;
 import it.niedermann.nextcloud.tables.database.entity.LocalChange;
@@ -48,6 +56,10 @@ public class ViewTableFragment extends Fragment {
     private ViewTableViewModel viewTableViewModel;
     private TableViewAdapter adapter;
 
+    private FilterFormatter filterFormatter;
+    /// `null` as long as no table is displayed
+    @Nullable
+    private TableQuery currentQuery = null;
     private Long lastTableId = null;
     @Nullable
     private ViewTableViewModel.UiState currentState = null;
@@ -62,6 +74,8 @@ public class ViewTableFragment extends Fragment {
         binding = FragmentTableBinding.inflate(inflater, container, false);
         mainViewModel = new ViewModelProvider(requireActivity()).get(MainViewModel.class);
         viewTableViewModel = new ViewModelProvider(this).get(ViewTableViewModel.class);
+        filterFormatter = new FilterFormatter(requireContext());
+        currentQuery = null;
         adapter = new TableViewAdapter(cellViewHolderFactory);
         binding.tableView.setAdapter(adapter);
         binding.tableView.setHasFixedWidth(false);
@@ -80,7 +94,78 @@ public class ViewTableFragment extends Fragment {
         viewTableViewModel.getUiState().observe(getViewLifecycleOwner(), this::applyUiState);
         viewTableViewModel.getUnresolvedChanges().observe(getViewLifecycleOwner(), this::applyUnresolvedChanges);
 
+        binding.search.addTextChangedListener(new SimpleTextWatcher(() -> {
+            final var term = String.valueOf(binding.search.getText());
+            getCurrentQuery()
+                    .filter(query -> !query.search().equals(term))
+                    .ifPresent(query -> setQuery(query.withSearch(term)));
+        }));
+        binding.searchWrapper.setEndIconOnClickListener(v -> closeSearch());
+
+        getChildFragmentManager().setFragmentResultListener(FilterDialogFragment.REQUEST_KEY, getViewLifecycleOwner(), (key, result) -> {
+            final var filter = FilterDialogFragment.getFilter(result);
+            getCurrentQuery().ifPresent(query -> setQuery(query.withFilter(filter)));
+        });
+
         return binding.getRoot();
+    }
+
+    /// Shows the text field for searching in the current table
+    public void openSearch() {
+        if (binding == null || currentQuery == null) {
+            return;
+        }
+
+        binding.searchWrapper.setVisibility(View.VISIBLE);
+        binding.search.requestFocus();
+        WindowCompat.getInsetsController(requireActivity().getWindow(), binding.search).show(WindowInsetsCompat.Type.ime());
+    }
+
+    private void closeSearch() {
+        WindowCompat.getInsetsController(requireActivity().getWindow(), binding.search).hide(WindowInsetsCompat.Type.ime());
+        binding.search.setText(null);
+        binding.search.clearFocus();
+        binding.searchWrapper.setVisibility(View.GONE);
+    }
+
+    @NonNull
+    private Optional<TableQuery> getCurrentQuery() {
+        return Optional.ofNullable(currentQuery);
+    }
+
+    private void setQuery(@NonNull TableQuery query) {
+        // The state is calculated in background, further changes must be based on this query
+        currentQuery = query;
+        viewTableViewModel.setQuery(query);
+    }
+
+    /// @param query belongs to the displayed rows and might be older than [#currentQuery]
+    private void applyQuery(@NonNull FullTable fullTable, @NonNull TableQuery query) {
+        if (currentQuery == null || currentQuery.tableId() != query.tableId()) {
+            currentQuery = query;
+            binding.search.setText(query.search());
+            binding.searchWrapper.setVisibility(query.search().isEmpty() ? View.GONE : View.VISIBLE);
+        }
+
+        final var columns = fullTable.getColumns();
+        binding.activeQuery.removeAllViews();
+        query.sort().forEach(rule -> addQueryChip(
+                filterFormatter.format(rule, columns),
+                () -> getCurrentQuery().ifPresent(current -> setQuery(current.withoutSorting()))));
+        query.filters().forEach(filter -> addQueryChip(
+                filterFormatter.format(filter, columns),
+                () -> getCurrentQuery().ifPresent(current -> setQuery(current.withoutFilter(filter)))));
+        binding.activeQueryWrapper.setVisibility(binding.activeQuery.getChildCount() == 0 ? View.GONE : View.VISIBLE);
+        binding.noMatches.setVisibility(query.isRestricting() && fullTable.getRows().isEmpty() ? View.VISIBLE : View.GONE);
+    }
+
+    private void addQueryChip(@NonNull String label, @NonNull Runnable onRemove) {
+        final var chip = new Chip(requireContext());
+        chip.setText(label);
+        chip.setCloseIconVisible(true);
+        chip.setCloseIconContentDescription(getString(R.string.remove_item, label));
+        chip.setOnCloseIconClickListener(v -> onRemove.run());
+        binding.activeQuery.addView(chip);
     }
 
     private void applyUnresolvedChanges(@NonNull List<LocalChange> changes) {
@@ -106,13 +191,19 @@ public class ViewTableFragment extends Fragment {
 
         if (fullTable == null) {
             logger.info(() -> "Current table: " + null);
-            adapter.setAllItems(state.account(), Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), 0);
+            adapter.setAllItems(state.account(), Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), 0, List.of());
             binding.tableView.setTableViewListener(null);
             lastTableId = null;
+            currentQuery = null;
+            binding.searchWrapper.setVisibility(View.GONE);
+            binding.activeQueryWrapper.setVisibility(View.GONE);
+            binding.noMatches.setVisibility(View.GONE);
             return;
         }
 
         logger.info(() -> "Current table: " + fullTable.getTable());
+
+        applyQuery(fullTable, state.query());
 
         final int rowPosition;
         final int rowOffset;
@@ -137,9 +228,9 @@ public class ViewTableFragment extends Fragment {
 
         // Workaround for https://github.com/stefan-niedermann/nextcloud-tables/issues/16
         if (fullTable.getRows().isEmpty()) {
-            adapter.setAllItems(state.account(), Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), 0);
+            adapter.setAllItems(state.account(), Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), 0, List.of());
         } else {
-            adapter.setAllItems(state.account(), fullTable.getColumns(), fullTable.getRows(), state.dataGrid(), fullTable.getRowCount());
+            adapter.setAllItems(state.account(), fullTable.getColumns(), fullTable.getRows(), state.dataGrid(), fullTable.getRowCount(), state.query().sort());
         }
 
         binding.tableView.getScrollHandler().scrollToRowPosition(rowPosition, rowOffset);
@@ -250,6 +341,15 @@ public class ViewTableFragment extends Fragment {
             }
 
             @Override
+            public void onColumnHeaderClicked(@NonNull RecyclerView.ViewHolder columnHeaderView, int columnPosition) {
+                Optional.ofNullable(adapter.getColumnHeaderItem(columnPosition))
+                        .map(column -> column.getColumn().getRemoteId())
+                        .ifPresentOrElse(
+                                columnRemoteId -> getCurrentQuery().ifPresent(query -> setQuery(query.withNextSorting(columnRemoteId))),
+                                () -> Toast.makeText(requireContext(), R.string.column_not_synchronized, Toast.LENGTH_SHORT).show());
+            }
+
+            @Override
             public void onColumnHeaderLongPressed(@NonNull RecyclerView.ViewHolder columnHeaderView, int columnPosition) {
                 final var column = adapter.getColumnHeaderItem(columnPosition);
 
@@ -259,15 +359,20 @@ public class ViewTableFragment extends Fragment {
                     return;
                 }
 
-                if (!fullTable.getTable().hasManagePermission()) {
-                    logger.info(() -> "Insufficient permissions: " + EPermissionV2Dto.MANAGE);
-                    return;
-                }
-
                 final var popup = new PopupMenu(requireContext(), columnHeaderView.itemView);
                 popup.inflate(R.menu.context_menu_column);
+                popup.getMenu().findItem(R.id.filter_column).setVisible(!FilterOperator.getSupportedOperators(column.getColumn().getDataType()).isEmpty());
+                popup.getMenu().findItem(R.id.edit_column).setVisible(fullTable.getTable().hasManagePermission());
+                popup.getMenu().findItem(R.id.delete_column).setVisible(fullTable.getTable().hasManagePermission());
                 popup.setOnMenuItemClickListener(item -> {
-                    if (item.getItemId() == R.id.edit_column) {
+                    if (item.getItemId() == R.id.filter_column) {
+                        if (column.getColumn().getRemoteId() == null) {
+                            Toast.makeText(requireContext(), R.string.column_not_synchronized, Toast.LENGTH_SHORT).show();
+                        } else {
+                            FilterDialogFragment.newInstance(state.account(), column).show(getChildFragmentManager(), FilterDialogFragment.class.getSimpleName());
+                        }
+
+                    } else if (item.getItemId() == R.id.edit_column) {
                         startActivity(EditColumnActivity.createIntent(requireContext(), state.account(), fullTable.getTable(), column));
 
                     } else if (item.getItemId() == R.id.delete_column) {

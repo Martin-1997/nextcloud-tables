@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/column_header_container"
     android:layout_width="wrap_content"
@@ -14,4 +15,17 @@
         android:layout_marginHorizontal="@dimen/spacer_1x"
         android:gravity="center"
         tools:text="Header Data" />
+
+    <ImageView
+        android:id="@+id/sorting"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical"
+        android:layout_marginEnd="@dimen/spacer_1x"
+        android:importantForAccessibility="yes"
+        android:visibility="gone"
+        app:srcCompat="@drawable/baseline_arrow_upward_18"
+        app:tint="?attr/colorPrimary"
+        tools:ignore="ContentDescription"
+        tools:visibility="visible" />
 </LinearLayout>

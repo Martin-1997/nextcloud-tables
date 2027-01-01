@@ -8,6 +8,10 @@ import androidx.annotation.NonNull;
 import com.evrencoskun.tableview.adapter.recyclerview.holder.AbstractSorterViewHolder;
 import com.evrencoskun.tableview.sort.SortState;
 
+import android.view.View;
+import androidx.annotation.Nullable;
+import it.niedermann.nextcloud.tables.database.model.SortRule;
+import it.niedermann.nextcloud.tables.R;
 import it.niedermann.nextcloud.tables.database.entity.Column;
 import it.niedermann.nextcloud.tables.databinding.TableviewColumnHeaderBinding;
 
@@ -24,10 +28,17 @@ public class ColumnHeaderViewHolder extends AbstractSorterViewHolder {
         this.binding = binding;
     }
 
-    public void bind(@NonNull Column column) {
+    /// @param sorting `null` if the user did not sort by this column
+    public void bind(@NonNull Column column, @Nullable SortRule sorting) {
         binding.columnHeaderTextView.setGravity(getGravity(column));
         binding.columnHeaderTextView.setText(column.getTitle());
         binding.columnHeaderTextView.setContentDescription(column.getDescription());
+        binding.sorting.setVisibility(sorting == null ? View.GONE : View.VISIBLE);
+        if (sorting != null) {
+            final var context = binding.getRoot().getContext();
+            binding.sorting.setRotation(sorting.descending() ? 180 : 0);
+            binding.sorting.setContentDescription(context.getString(sorting.descending() ? R.string.sorted_descending : R.string.sorted_ascending));
+        }
 
         binding.getRoot().getLayoutParams().width = LinearLayout.LayoutParams.WRAP_CONTENT;
         binding.getRoot().requestLayout();

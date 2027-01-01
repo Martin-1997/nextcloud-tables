@@ -21,4 +21,34 @@
     <string name="subtype_datetime">Date and time</string>
     <string name="subtype_datetime_date">Date</string>
     <string name="subtype_datetime_time">Time</string>
+    <string name="operator_contains">contains</string>
+    <string name="operator_does_not_contain">does not contain</string>
+    <string name="operator_begins_with">begins with</string>
+    <string name="operator_ends_with">ends with</string>
+    <string name="operator_is_equal">is equal to</string>
+    <string name="operator_is_not_equal">is not equal to</string>
+    <string name="operator_is_greater_than">is greater than</string>
+    <string name="operator_is_greater_than_or_equal">is greater than or equal to</string>
+    <string name="operator_is_lower_than">is lower than</string>
+    <string name="operator_is_lower_than_or_equal">is lower than or equal to</string>
+    <string name="operator_is_empty">is empty</string>
+    <string name="operator_is_not_empty">is not empty</string>
+    <string name="placeholder_me">Me (user ID)</string>
+    <string name="placeholder_my_name">Me (name)</string>
+    <string name="placeholder_checked">Checked</string>
+    <string name="placeholder_unchecked">Unchecked</string>
+    <string name="placeholder_today">Today</string>
+    <string name="placeholder_start_of_week">Start of this week</string>
+    <string name="placeholder_start_of_month">Start of this month</string>
+    <string name="placeholder_start_of_year">Start of this year</string>
+    <string name="placeholder_now">Now</string>
+    <string name="placeholder_exact_date">Exact date</string>
+    <string name="placeholder_days_ahead">Number of days ahead</string>
+    <string name="placeholder_days_ago">Number of days ago</string>
+    <string name="placeholder_stars_0" translatable="false">☆☆☆☆☆</string>
+    <string name="placeholder_stars_1" translatable="false">★☆☆☆☆</string>
+    <string name="placeholder_stars_2" translatable="false">★★☆☆☆</string>
+    <string name="placeholder_stars_3" translatable="false">★★★☆☆</string>
+    <string name="placeholder_stars_4" translatable="false">★★★★☆</string>
+    <string name="placeholder_stars_5" translatable="false">★★★★★</string>
 </resources>
