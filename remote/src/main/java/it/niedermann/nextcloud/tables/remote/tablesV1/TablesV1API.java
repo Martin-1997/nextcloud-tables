@@ -7,6 +7,8 @@ import static java.time.temporal.ChronoField.MINUTE_OF_HOUR;
 import static java.time.temporal.ChronoField.MONTH_OF_YEAR;
 import static java.time.temporal.ChronoField.YEAR;
 
+import it.niedermann.nextcloud.tables.remote.tablesV1.model.ShareV1Dto;
+import it.niedermann.nextcloud.tables.remote.tablesV1.model.UpdateShareRequestV1Dto;
 import it.niedermann.nextcloud.tables.remote.tablesV1.model.CreateShareRequestV1Dto;
 import it.niedermann.nextcloud.tables.remote.tablesV1.model.CreateViewRequestV1Dto;
 import it.niedermann.nextcloud.tables.remote.tablesV1.model.UpdateViewRequestV1Dto;
@@ -157,6 +159,22 @@ public interface TablesV1API {
     Call<FetchRowResponseV1Dto> deleteViewRow(@Path("viewId") long viewId,
                                               @Path("rowId") long rowId);
 
+    /// Requires the permission to manage the table
+    @GET("tables/{tableId}/shares")
+    Call<List<ShareV1Dto>> getTableShares(@Path("tableId") long tableId);
+
+    /// Requires the permission to manage the view
+    @GET("views/{viewId}/shares")
+    Call<List<ShareV1Dto>> getViewShares(@Path("viewId") long viewId);
+
+    /// Changes a single permission
+    @PUT("shares/{shareId}")
+    Call<ShareV1Dto> updateShare(@Path("shareId") long shareId,
+                                 @Body @NonNull UpdateShareRequestV1Dto share);
+
+    @DELETE("shares/{shareId}")
+    Call<ShareV1Dto> deleteShare(@Path("shareId") long shareId);
+
     @POST("shares")
-    Call<JsonElement> createShare(@Body @NonNull CreateShareRequestV1Dto share);
+    Call<ShareV1Dto> createShare(@Body @NonNull CreateShareRequestV1Dto share);
 }

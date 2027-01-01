@@ -1,5 +1,7 @@
 package it.niedermann.nextcloud.tables.features.main;
 
+import it.niedermann.nextcloud.tables.features.share.ManageSharesActivity;
+import it.niedermann.nextcloud.tables.repository.share.ShareTarget;
 import it.niedermann.nextcloud.tables.database.entity.SavedView;
 import it.niedermann.nextcloud.tables.features.view.edit.EditViewActivity;
 import androidx.appcompat.widget.PopupMenu;
@@ -48,7 +50,6 @@ import it.niedermann.nextcloud.tables.features.importaccount.ImportAccountActivi
 import it.niedermann.nextcloud.tables.features.row.EditRowActivity;
 import it.niedermann.nextcloud.tables.features.settings.PreferencesActivity;
 import it.niedermann.nextcloud.tables.features.table.edit.EditTableActivity;
-import it.niedermann.nextcloud.tables.shared.FeatureToggle;
 import it.niedermann.nextcloud.tables.util.AvatarUtil;
 import it.niedermann.nextcloud.tables.util.EmojiDrawable;
 import it.niedermann.nextcloud.tables.util.TableFormatter;
@@ -261,10 +262,10 @@ public class MainActivity extends AppCompatActivity {
                             return true;
 
                         } else if (id == R.id.share_table) {
-                            if (FeatureToggle.SHARE_TABLE.enabled) {
-                                throw new UnsupportedOperationException();
+                            if (table.getRemoteId() == null) {
+                                Toast.makeText(this, R.string.share_not_synchronized, Toast.LENGTH_SHORT).show();
                             } else {
-                                Toast.makeText(this, R.string.not_implemented, Toast.LENGTH_SHORT).show();
+                                startActivity(ManageSharesActivity.createIntent(this, account, ShareTarget.of(table)));
                             }
                             return true;
 
@@ -333,6 +334,7 @@ public class MainActivity extends AppCompatActivity {
             final var popup = new PopupMenu(this, contextMenu);
             popup.inflate(R.menu.context_menu_view);
             popup.getMenu().findItem(R.id.edit_view).setVisible(view.hasManagePermission());
+            popup.getMenu().findItem(R.id.share_view).setVisible(view.hasManagePermission());
             popup.getMenu().findItem(R.id.delete_view).setVisible(view.hasManagePermission());
             popup.getMenu().findItem(R.id.favorite_view).setTitle(view.isFavorite() ? R.string.remove_view_from_favorites : R.string.add_view_to_favorites);
             popup.setOnMenuItemClickListener(item -> {
@@ -342,6 +344,13 @@ public class MainActivity extends AppCompatActivity {
                     final var table = new Table();
                     table.setId(view.getTableId());
                     startActivity(EditViewActivity.createIntent(this, account, table, view));
+
+                } else if (id == R.id.share_view) {
+                    if (view.getRemoteId() == null) {
+                        Toast.makeText(this, R.string.share_not_synchronized, Toast.LENGTH_SHORT).show();
+                    } else {
+                        startActivity(ManageSharesActivity.createIntent(this, account, ShareTarget.of(view)));
+                    }
 
                 } else if (id == R.id.favorite_view) {
                     showException(account, mainViewModel.toggleFavorite(account, view));
