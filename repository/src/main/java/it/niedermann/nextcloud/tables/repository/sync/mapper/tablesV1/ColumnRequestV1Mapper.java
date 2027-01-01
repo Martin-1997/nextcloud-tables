@@ -124,7 +124,9 @@ public class ColumnRequestV1Mapper implements Function<FullColumn, ColumnRequest
                 userGroupAttributes.usergroupSelectUsers(),
                 userGroupAttributes.usergroupSelectGroups(),
                 userGroupAttributes.usergroupSelectTeams(),
-                userGroupAttributes.showUserStatus()
+                userGroupAttributes.showUserStatus(),
+                null,
+                null
         );
     }
 }

@@ -31,21 +31,21 @@ public enum EDataType implements Comparable<EDataType> {
     /// @since 0.5.0
     TEXT_RICH(1_003, EDataTypeGroup.TEXT, "rich", R.string.subtype_text_rich, true),
 
-    DATETIME(2_000, EDataTypeGroup.DATETIME, true),
+    DATETIME(2_000, EDataTypeGroup.DATETIME, null, R.string.subtype_datetime, true),
     DATETIME_DATE(2_001, EDataTypeGroup.DATETIME, "date", R.string.subtype_datetime_date, true),
     DATETIME_TIME(2_002, EDataTypeGroup.DATETIME, "time", R.string.subtype_datetime_time, true),
 
-    SELECTION(3_000, EDataTypeGroup.SELECTION, false),
+    SELECTION(3_000, EDataTypeGroup.SELECTION, null, R.string.subtype_selection, true),
     /// @since 0.5.0
     SELECTION_MULTI(3_001, EDataTypeGroup.SELECTION, "multi", R.string.subtype_selection_multi, true),
     SELECTION_CHECK(3_002, EDataTypeGroup.SELECTION, "check", R.string.subtype_selection_check, true),
 
-    NUMBER(4_000, EDataTypeGroup.NUMBER, true),
+    NUMBER(4_000, EDataTypeGroup.NUMBER, null, R.string.subtype_number, true),
     NUMBER_PROGRESS(4_001, EDataTypeGroup.NUMBER, "progress", R.string.subtype_number_progress, true),
     NUMBER_STARS(4_002, EDataTypeGroup.NUMBER, "stars", R.string.subtype_number_stars, true),
 
     /// @since 0.8.0
-    USERGROUP(5_000, EDataTypeGroup.USERGROUP, false),
+    USERGROUP(5_000, EDataTypeGroup.USERGROUP, true),
     ;
 
     private static final Collection<EDataType> DATA_TYPES_USING_SELECTION_OPTIONS = Set.of(SELECTION, SELECTION_MULTI);
@@ -171,7 +171,7 @@ public enum EDataType implements Comparable<EDataType> {
         SELECTION("selection", R.string.type_selection, true),
         DATETIME("datetime", R.string.type_datetime, true),
         NUMBER("number", R.string.type_number, true),
-        USERGROUP("usergroup", R.string.type_usergroup, false),
+        USERGROUP("usergroup", R.string.type_usergroup, true),
         ;
 
         public final String value;

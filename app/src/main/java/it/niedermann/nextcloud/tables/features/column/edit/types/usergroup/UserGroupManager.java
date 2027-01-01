@@ -8,35 +8,31 @@ import android.widget.CompoundButton;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.databinding.DataBindingUtil;
 import androidx.fragment.app.FragmentManager;
-import androidx.lifecycle.LiveData;
-import androidx.lifecycle.MutableLiveData;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.util.List;
 
-import it.niedermann.android.reactivelivedata.ReactiveLiveData;
 import it.niedermann.nextcloud.tables.R;
+import it.niedermann.nextcloud.tables.database.entity.Account;
+import it.niedermann.nextcloud.tables.database.entity.Column;
 import it.niedermann.nextcloud.tables.database.entity.attributes.UserGroupAttributes;
+import it.niedermann.nextcloud.tables.database.model.EDataType;
 import it.niedermann.nextcloud.tables.database.model.FullColumn;
+import it.niedermann.nextcloud.tables.database.model.FullData;
 import it.niedermann.nextcloud.tables.databinding.ManageUsergroupBinding;
 import it.niedermann.nextcloud.tables.features.column.edit.types.ColumnEditView;
-import it.niedermann.nextcloud.tables.features.exception.ExceptionDialogFragment;
-import it.niedermann.nextcloud.tables.shared.FeatureToggle;
+import it.niedermann.nextcloud.tables.features.row.editor.ProposalProvider;
+import it.niedermann.nextcloud.tables.features.row.editor.type.usergroup.UserGroupEditor;
+import it.niedermann.nextcloud.tables.remote.ocs.model.OcsAutocompleteResult;
+import it.niedermann.nextcloud.tables.util.UserGroupUtil;
 
 public class UserGroupManager extends ColumnEditView<ManageUsergroupBinding> {
 
-
-    private final Map<CompoundButton, MutableLiveData<Boolean>> checkboxGroup = new HashMap<>();
-
-    public final MutableLiveData<Boolean> enableUsers = new ReactiveLiveData<>(true);
-    public final MutableLiveData<Boolean> enableGroups = new ReactiveLiveData<>(false);
-    public final MutableLiveData<Boolean> enableTeams = new ReactiveLiveData<>(false);
-
-    private final MutableLiveData<Boolean> usersChecked = new ReactiveLiveData<>(true);
-    public final LiveData<Integer> showUserStatusVisibility = new ReactiveLiveData<>(usersChecked)
-            .map(usersAllowed -> usersAllowed ? View.VISIBLE : View.GONE);
+    private List<CompoundButton> types;
+    private Column defaultValueColumn;
+    private UserGroupEditor defaultValueEditor;
+    /// Setting the initial values must not drop parts of the default value
+    private boolean initialized = false;
 
     public UserGroupManager(@NonNull Context context) {
         super(context);
@@ -48,69 +44,71 @@ public class UserGroupManager extends ColumnEditView<ManageUsergroupBinding> {
     }
 
     public UserGroupManager(@NonNull Context context,
+                            @NonNull Account account,
+                            @NonNull ProposalProvider<OcsAutocompleteResult> proposalProvider,
                             @Nullable FragmentManager fragmentManager) {
-        super(context, DataBindingUtil.inflate(LayoutInflater.from(context), R.layout.manage_usergroup, null, false), fragmentManager);
+        super(context, ManageUsergroupBinding.inflate(LayoutInflater.from(context)), fragmentManager);
 
-        binding.setLifecycleOwner(this);
-        binding.setManager(this);
+        types = List.of(binding.users, binding.groups, binding.teams);
 
-        checkboxGroup.put(binding.users, enableUsers);
-        checkboxGroup.put(binding.groups, enableGroups);
-        checkboxGroup.put(binding.teams, enableTeams);
+        // The editor for cells is used for the default value, too. It searches according to the attributes of this column
+        defaultValueColumn = new Column();
+        defaultValueColumn.setDataType(EDataType.USERGROUP);
+        defaultValueColumn.setTitle(context.getString(R.string.simple_default_value));
+        defaultValueEditor = new UserGroupEditor(account, context, defaultValueColumn, proposalProvider);
+        binding.defaultValue.addView(defaultValueEditor);
+
+        types.forEach(type -> type.setOnCheckedChangeListener((v, checked) -> onAttributesChanged()));
+        binding.selectMultipleItems.setOnCheckedChangeListener((v, checked) -> onAttributesChanged());
     }
 
-    public void ensureAtLeastOneTypeEnabled() {
-        usersChecked.setValue(binding.users.isChecked());
-
-        final var checkedTypes = checkboxGroup
-                .keySet()
-                .stream()
-                .map(CompoundButton::isChecked)
-                .filter(Boolean.TRUE::equals)
-                .count();
-
-        if (checkedTypes > 1) {
-
-            checkboxGroup
-                    .values()
-                    .forEach(liveData -> liveData.setValue(true));
-
-        } else if (checkedTypes == 1) {
-
-            checkboxGroup
-                    .keySet()
-                    .stream()
-                    .filter(CompoundButton::isChecked)
-                    .findAny()
-                    .map(checkboxGroup::get)
-                    .stream()
-                    .findAny()
-                    .ifPresent(liveData -> liveData.setValue(false));
-
-        } else if (FeatureToggle.STRICT_MODE.enabled) {
-
-            ExceptionDialogFragment.newInstance(new IllegalStateException("All checkboxes are disabled. Expected the last checked one to be disabled."), null).show(fragmentManager, ExceptionDialogFragment.class.getSimpleName());
-
-        } else {
-
-            checkboxGroup
-                    .values()
-                    .forEach(liveData -> liveData.setValue(true));
-
+    private void onAttributesChanged() {
+        if (!initialized) {
+            return;
         }
+
+        final var attributes = getAttributes();
+        defaultValueColumn.setUserGroupAttributes(attributes);
+
+        final var defaultValue = new FullData(EDataType.USERGROUP);
+        defaultValue.setUserGroups(UserGroupUtil.filterAllowed(getDefaultValue().getUserGroups(), attributes));
+        defaultValueEditor.setFullData(defaultValue);
+
+        updateViews();
+    }
+
+    /// The last checked type can not be unchecked
+    private void updateViews() {
+        final var checkedTypes = types.stream().filter(CompoundButton::isChecked).count();
+        types.forEach(type -> type.setEnabled(isEnabled() && !(type.isChecked() && checkedTypes == 1)));
+        binding.selectMultipleItems.setEnabled(isEnabled());
+        binding.showUserStatus.setEnabled(isEnabled());
+        binding.showUserStatus.setVisibility(binding.users.isChecked() ? View.VISIBLE : View.GONE);
+        binding.defaultValue.setVisibility(isEnabled() ? View.VISIBLE : View.GONE);
     }
 
     @NonNull
-    @Override
-    public FullColumn getFullColumn() {
-        fullColumn.getColumn().setUserGroupAttributes(new UserGroupAttributes(
+    private FullData getDefaultValue() {
+        final var fullData = defaultValueEditor.getFullData();
+        return fullData == null ? new FullData(EDataType.USERGROUP) : fullData;
+    }
+
+    @NonNull
+    private UserGroupAttributes getAttributes() {
+        return new UserGroupAttributes(
                 binding.selectMultipleItems.isChecked(),
                 binding.users.isChecked(),
                 binding.groups.isChecked(),
                 binding.teams.isChecked(),
                 binding.users.isChecked() && binding.showUserStatus.isChecked()
-        ));
+        );
+    }
 
+    @NonNull
+    @Override
+    public FullColumn getFullColumn() {
+        fullColumn.getColumn().setUserGroupAttributes(getAttributes());
+        fullColumn.setDefaultUserGroups(getDefaultValue().getUserGroups());
         return super.getFullColumn();
     }
 
@@ -118,25 +116,27 @@ public class UserGroupManager extends ColumnEditView<ManageUsergroupBinding> {
     public void setFullColumn(@NonNull FullColumn fullColumn) {
         super.setFullColumn(fullColumn);
 
-        binding.users.setChecked(!isCreateMode() || fullColumn.getColumn().getUserGroupAttributes().usergroupSelectUsers());
-        binding.groups.setChecked(fullColumn.getColumn().getUserGroupAttributes().usergroupSelectGroups());
-        binding.teams.setChecked(fullColumn.getColumn().getUserGroupAttributes().usergroupSelectTeams());
-        binding.selectMultipleItems.setChecked(fullColumn.getColumn().getUserGroupAttributes().usergroupMultipleItems());
-        binding.showUserStatus.setChecked(fullColumn.getColumn().getUserGroupAttributes().showUserStatus());
+        final var attributes = fullColumn.getColumn().getUserGroupAttributes();
+        final var defaultValue = new FullData(EDataType.USERGROUP);
+        defaultValue.setUserGroups(fullColumn.getDefaultUserGroups());
 
-        ensureAtLeastOneTypeEnabled();
+        initialized = false;
+        binding.groups.setChecked(attributes.usergroupSelectGroups());
+        binding.teams.setChecked(attributes.usergroupSelectTeams());
+        binding.users.setChecked(attributes.usergroupSelectUsers()
+                || !(attributes.usergroupSelectGroups() || attributes.usergroupSelectTeams()));
+        binding.selectMultipleItems.setChecked(attributes.usergroupMultipleItems());
+        binding.showUserStatus.setChecked(attributes.showUserStatus());
+        defaultValueColumn.setUserGroupAttributes(getAttributes());
+        defaultValueEditor.setFullData(defaultValue);
+        initialized = true;
+
+        updateViews();
     }
 
     @Override
     public void setEnabled(boolean enabled) {
         super.setEnabled(enabled);
-
-        checkboxGroup.keySet().forEach(checkbox -> checkbox.setEnabled(enabled));
-        binding.selectMultipleItems.setEnabled(enabled);
-        binding.showUserStatus.setEnabled(enabled);
-
-        if (enabled) { // TODO Abfrage in ensureAtLeastOneTypeEnabled Methode
-            ensureAtLeastOneTypeEnabled();
-        }
+        updateViews();
     }
 }

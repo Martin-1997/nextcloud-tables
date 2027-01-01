@@ -21,6 +21,11 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import com.google.gson.JsonObject;
+import it.niedermann.nextcloud.tables.database.entity.DefaultValueSelectionOptionCrossRef;
+import it.niedermann.nextcloud.tables.database.entity.SelectionOption;
+import it.niedermann.nextcloud.tables.repository.sync.changes.DefaultUserGroups;
+import it.niedermann.nextcloud.tables.repository.sync.mapper.tablesV1.ColumnRequestV1Mapper;
 import it.niedermann.nextcloud.tables.database.DBStatus;
 import it.niedermann.nextcloud.tables.database.TablesDatabase;
 import it.niedermann.nextcloud.tables.database.entity.Account;
@@ -235,6 +240,79 @@ public class LiveSyncTest {
         }
     }
 
+    @Test
+    public void synchronizesDefaultUsersAndKeepsUnsupportedSettings() throws Exception {
+        phone.addUserGroupColumn("U");
+        phone.sync();
+
+        final var fullColumn = phone.column("U");
+        fullColumn.setDefaultUserGroups(List.of(new UserGroup("admin", "admin", EUserGroupType.GROUP)));
+        fullColumn.getColumn().setStatus(DBStatus.LOCAL_EDITED);
+        phone.db.getColumnDao().update(fullColumn.getColumn());
+        DefaultUserGroups.save(phone.db, fullColumn);
+
+        final var remoteId = fullColumn.getColumn().getRemoteId();
+        final var settings = new JsonObject();
+        settings.addProperty("width", 200);
+        final var request = new ColumnRequestV1Mapper().apply(fullColumn);
+        final var withSettings = new JsonObject();
+        withSettings.add("customSettings", settings);
+        assertTrue(phone.server.v1.updateColumn(remoteId, request.withUnsupportedProperties(withSettings)).execute().isSuccessful());
+
+        phone.sync();
+        tablet.sync();
+
+        assertEquals(200, phone.server.v1.getColumn(remoteId).execute().body().getAsJsonObject("customSettings").get("width").getAsInt());
+        for (final var device : List.of(phone, tablet)) {
+            final var defaults = device.column("U").getDefaultUserGroups();
+            assertEquals(1, defaults.size());
+            assertEquals("admin", defaults.get(0).getRemoteId());
+            assertEquals(EUserGroupType.GROUP, defaults.get(0).getType());
+        }
+    }
+
+    @Test
+    public void changingSelectionOptionsKeepsOtherValues() {
+        phone.addSelectionColumn("S", "a", "b");
+        phone.sync();
+        phone.createRow("x", "y");
+        phone.select("S", "a");
+        phone.sync();
+        tablet.sync();
+        assertEquals(List.of("a"), tablet.selected("S"));
+
+        // Rename a, remove b, add c, make c the default
+        final var fullColumn = phone.column("S");
+        final var a = fullColumn.getSelectionOptions().stream().filter(option -> "a".equals(option.getLabel())).findAny().orElseThrow();
+        final var b = fullColumn.getSelectionOptions().stream().filter(option -> "b".equals(option.getLabel())).findAny().orElseThrow();
+        a.setLabel("renamed");
+        phone.db.getSelectionOptionDao().update(a);
+        phone.db.getSelectionOptionDao().delete(b);
+        phone.insertOption(fullColumn.getColumn(), 2L, "c", true);
+        fullColumn.getColumn().setStatus(DBStatus.LOCAL_EDITED);
+        phone.db.getColumnDao().update(fullColumn.getColumn());
+        phone.sync();
+        tablet.sync();
+
+        for (final var device : List.of(phone, tablet)) {
+            assertEquals(List.of("renamed"), device.selected("S"));
+            assertEquals(Set.of("renamed", "c"), device.column("S").getSelectionOptions().stream().map(SelectionOption::getLabel).collect(Collectors.toSet()));
+            assertEquals(List.of("c"), device.column("S").getDefaultSelectionOptions().stream().map(SelectionOption::getLabel).toList());
+        }
+
+        // The server keeps the value of removed options in the row
+        final var changed = phone.column("S");
+        phone.db.getSelectionOptionDao().delete(a);
+        changed.getColumn().setStatus(DBStatus.LOCAL_EDITED);
+        phone.db.getColumnDao().update(changed.getColumn());
+        phone.sync();
+        tablet.sync();
+        for (final var device : List.of(phone, tablet)) {
+            assertEquals(List.of(), device.selected("S"));
+            assertEquals("x", device.text("A"));
+        }
+    }
+
     private class Device {
 
         private final TablesDatabase db = Room.inMemoryDatabaseBuilder(RuntimeEnvironment.getApplication(), TablesDatabase.class).allowMainThreadQueries().build();
@@ -278,6 +356,36 @@ public class LiveSyncTest {
                 assertTrue(cursor.moveToFirst());
                 return db.getTableDao().getTable(cursor.getLong(0));
             }
+        }
+
+        private void addSelectionColumn(@NonNull String title, @NonNull String... labels) {
+            addColumn(title, EDataType.SELECTION);
+            for (int i = 0; i < labels.length; i++) {
+                insertOption(column(title).getColumn(), i, labels[i], false);
+            }
+        }
+
+        private void insertOption(@NonNull Column column, long remoteId, @NonNull String label, boolean isDefault) {
+            final var option = new SelectionOption(remoteId, label);
+            option.setColumnId(column.getId());
+            option.setId(db.getSelectionOptionDao().insert(option));
+            if (isDefault) {
+                db.getDefaultValueSelectionOptionCrossRefDao().upsert(DefaultValueSelectionOptionCrossRef.from(option));
+            }
+        }
+
+        private void select(@NonNull String title, @NonNull String label) {
+            final var column = column(title);
+            final var fullData = data(title, null);
+            fullData.setSelectionOptions(column.getSelectionOptions().stream().filter(option -> label.equals(option.getLabel())).toList());
+            // The row has not been pushed yet
+            final var rowId = db.getRowDao().getLocallyCreatedRows(accountId, table().getId()).get(0).getRow().getId();
+            rowStore.saveLocalEdits(db.getRowDao().get(rowId), List.of(fullData), account().getTablesVersion());
+        }
+
+        private List<String> selected(@NonNull String title) {
+            final var fullData = db.getDataDao().getColumnIdAndFullData(row().getId()).get(column(title).getColumn().getId());
+            return fullData == null ? List.of() : fullData.getSelectionOptions().stream().map(SelectionOption::getLabel).toList();
         }
 
         private void addUserGroupColumn(@NonNull String title) {
