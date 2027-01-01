@@ -32,6 +32,11 @@ public class TablesApplication extends Application {
 
     @Override
     public void onCreate() {
+        if (!BuildConfig.DEBUG) {
+            // Less important messages contain names of accounts, tables and columns
+            Logger.getLogger("").setLevel(Level.WARNING);
+        }
+
         final var preferencesRepository = new PreferencesRepository(this);
         final var accountRepository = new AccountRepository(this);
 

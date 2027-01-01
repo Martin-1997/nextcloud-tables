@@ -49,7 +49,7 @@ public class FetchAndPutRowV1Mapper {
                     if (FeatureToggle.STRICT_MODE.enabled) {
                         throw new IllegalStateException("Unknown remote column id " + dataDto.remoteColumnId() + ". Columns must be synchronized before rows.");
                     } else {
-                        logger.warning(()-> "Unknown remote column id " + dataDto.remoteColumnId() + " in dataDtoList " + list);
+                        logger.warning(() -> "Unknown remote column id " + dataDto.remoteColumnId());
                         continue;
                     }
                 }

@@ -125,6 +125,23 @@ public class MigrationTest {
         db.close();
     }
 
+    /// There is no fallback, so a missing migration would make the app unusable
+    @Test
+    public void upgradesFromAllVersions() throws IOException {
+        final var current = Integer.parseInt(Files.list(SCHEMAS)
+                .map(file -> file.getFileName().toString().replace(".json", ""))
+                .max(java.util.Comparator.comparingInt(Integer::parseInt))
+                .orElseThrow());
+
+        for (int version = 1; version < current; version++) {
+            final var name = "upgrade-" + version + ".sqlite";
+            createDatabase(name, version).close();
+            final var db = TablesDatabase.create(context, name);
+            assertEquals("Version " + version, current, (int) runAsync(() -> db.getOpenHelper().getWritableDatabase().getVersion()));
+            db.close();
+        }
+    }
+
     private <T> T runAsync(java.util.function.Supplier<T> supplier) {
         return java.util.concurrent.CompletableFuture.supplyAsync(supplier).join();
     }

@@ -5,13 +5,13 @@ It is important to mention that all contents of the App may also be transmitted 
 
 The license of this project allows you to verify that no data is collected by the creators by reading the source code or asking someone else to do it.
 
+Images in texts are only loaded if they are stored on your server. Other servers would otherwise learn your IP address as soon as you open a table.
+
+The contents of the App and your login are excluded from the backups of your device.
+
 ## Permissions
 
 This is a list of permissions required and asked by the App in order to properly work on your device:
-
-- `WRITE_EXTERNAL_STORAGE`
-
-  Used for caching selected local attachments to upload them
 
 - `android.permission.ACCESS_NETWORK_STATE`
 
@@ -25,7 +25,11 @@ This is a list of permissions required and asked by the App in order to properly
 
   Used by [Nextcloud Single Sign On library](https://github.com/nextcloud/Android-SingleSignOn/) to read available accounts to import.
 
-- `android.permission.VIBRATE`
+- `android.permission.CHANGE_NETWORK_STATE`
+
+  Used to start the synchronization as soon as a suitable network is available.
+
+- `android.permission.WAKE_LOCK`
 
   Used by [AndroidX WorkManager](https://developer.android.com/jetpack/androidx/releases/work) for background synchronization.
 

@@ -181,6 +181,7 @@ public class AccountRepository extends AbstractRepository {
     @NonNull
     public CompletableFuture<Void> deleteAccount(@NonNull Account account) {
         // TODO Should run after Synchronization
-        return runAsync(() -> db.getAccountDao().delete(account), db.getUserInteractionWriteExecutor());
+        return runAsync(() -> db.getAccountDao().delete(account), db.getUserInteractionWriteExecutor())
+                .thenRunAsync(() -> SsoTokenUtil.deleteToken(context, account), workExecutor);
     }
 }
