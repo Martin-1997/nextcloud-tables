@@ -20,12 +20,6 @@ public class SpannableUtil {
         throw new UnsupportedOperationException("This class must not get instantiated");
     }
 
-    public static SpannableString strong(@NonNull CharSequence text) {
-        final var spannable = new SpannableString(text);
-        spannable.setSpan(new StyleSpan(Typeface.BOLD), 0, spannable.length(), 0);
-        return spannable;
-    }
-
     public static SpannableString disabled(@NonNull CharSequence text, @NonNull Context context) {
         final var spannable = new SpannableString(text);
         spannable.setSpan(new StyleSpan(Typeface.ITALIC), 0, spannable.length(), 0);

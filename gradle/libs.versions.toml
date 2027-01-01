@@ -2,6 +2,7 @@
 agp = "9.5.3"
 android-commons = "1.1.1"
 appcompat = "1.8.0"
+annotation = "1.11.0"
 constraintlayout = "2.2.2"
 core-splashscreen = "1.2.0"
 desugar = "2.1.5"
@@ -13,7 +14,6 @@ junit = "4.13.2"
 lifecycle = "2.11.1"
 mapstruct = "1.6.3"
 material = "1.14.0"
-material-legacy = "1.14.0"
 mockito = "5.25.0"
 nextcloud-common = "0.33.2"
 nextcloud-commons = "2.4.1"
@@ -35,6 +35,7 @@ work = "2.12.0"
 android-commons-reactive-livedata = { module = "com.github.stefan-niedermann.android-commons:reactive-livedata", version.ref = "android-commons" }
 android-commons-shared-preferences = { module = "com.github.stefan-niedermann.android-commons:shared-preferences", version.ref = "android-commons" }
 android-commons-util = { module = "com.github.stefan-niedermann.android-commons:util", version.ref = "android-commons" }
+androidx-annotation = { module = "androidx.annotation:annotation", version.ref = "annotation" }
 androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat" }
 androidx-arch-core-testing = { module = "androidx.arch.core:core-testing", version.ref = "test-arch-core" }
 androidx-constraintlayout = { module = "androidx.constraintlayout:constraintlayout", version.ref = "constraintlayout" }
@@ -56,7 +57,6 @@ desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref 
 glide = { module = "com.github.bumptech.glide:glide", version.ref = "glide" }
 glide-compiler = { module = "com.github.bumptech.glide:compiler", version.ref = "glide" }
 google-material = { module = "com.google.android.material:material", version.ref = "material" }
-google-material-legacy = { module = "com.google.android.material:material", version.ref = "material-legacy" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 guava = { module = "com.google.guava:guava", version.ref = "guava" }
 junit = { module = "junit:junit", version.ref = "junit" }

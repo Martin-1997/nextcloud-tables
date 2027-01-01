@@ -44,7 +44,7 @@ dependencies {
 
     implementation libs.androidx.appcompat
     implementation libs.androidx.emoji2.emojipicker
-    implementation libs.google.material.legacy
+    implementation libs.google.material
 
     testImplementation libs.junit
     androidTestImplementation libs.androidx.test.ext.junit

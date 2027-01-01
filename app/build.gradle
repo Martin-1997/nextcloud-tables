@@ -88,8 +88,11 @@ dependencies {
     implementation project(path: ':remote')
     implementation project(path: ':repository')
 
-    // Nextcloud SSO
+    // Not used directly: keeps the version other libraries pull in up to date
     implementation libs.nextcloud.common.ui
+    implementation libs.guava
+
+    // Nextcloud SSO
     implementation libs.android.commons.reactive.livedata
     implementation libs.android.commons.util
     implementation libs.nextcloud.commons.sso.glide
@@ -114,7 +117,6 @@ dependencies {
     implementation libs.androidx.recyclerview
     implementation libs.androidx.swiperefreshlayout
     implementation libs.androidx.work.runtime
-    implementation libs.guava
     implementation libs.google.material
 
     // Testing
@@ -123,6 +125,4 @@ dependencies {
     testImplementation libs.junit
     testImplementation libs.mockito.core
     testImplementation libs.robolectric
-
-    implementation fileTree(dir: 'libs', include: ['*.jar'])
 }
