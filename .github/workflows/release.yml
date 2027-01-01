@@ -28,7 +28,7 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
           check-latest: true
-          cache: 'gradle'
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
       - name: Lint
         run: bash ./gradlew lintDevDebug --stacktrace
       - name: Unit tests
@@ -49,7 +49,7 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
           check-latest: true
-          cache: 'gradle'
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
       - name: Write signing key
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
