@@ -71,9 +71,11 @@ public interface SavedViewDao extends GenericDao<SavedView> {
             """)
     void updateRowRemoteIds(long id, List<Long> rowRemoteIds);
 
+    /// Keeps everything that has not been pushed yet. `NULL NOT IN ()` is true if the server does not have any entries.
     @Query("""
             DELETE FROM SavedView
             WHERE accountId = :accountId
+            AND remoteId IS NOT NULL
             AND remoteId NOT IN (:remoteIds)
             """)
     void deleteExcept(long accountId, Collection<Long> remoteIds);

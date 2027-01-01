@@ -1,5 +1,7 @@
 package it.niedermann.nextcloud.tables.repository.sync.mapper.shared.type.datetime;
 
+import static java.util.function.Predicate.not;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
@@ -46,6 +48,7 @@ public class DateRemoteMapper extends DataV1Mapper {
                 .map(JsonElement::getAsString)
                 // https://github.com/stefan-niedermann/nextcloud-tables/issues/18
                 .filter(stringValue -> version.isGreaterThan(TablesVersion.V_0_5_0) && !"none".equals(stringValue))
+                .filter(not(String::isBlank))
                 .map(TablesV1API.FORMATTER_DATA_DATE::parse)
                 .map(LocalDate::from)
                 .ifPresent(fullData.getData().getValue()::setDateValue);

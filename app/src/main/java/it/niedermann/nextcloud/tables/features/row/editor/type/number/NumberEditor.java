@@ -58,29 +58,16 @@ public class NumberEditor extends TextEditor {
         binding.getRoot().setSuffixText(attributes.numberSuffix());
         binding.getRoot().setStartIconDrawable(R.drawable.baseline_numbers_24);
 
-        /// `true` if [NumberAttributes#numberMin] is defined and the minimum is negative
-        final var signed = Optional
-                .ofNullable(attributes.numberMin())
-                .map(numberMin -> numberMin < 0);
+        // The listener removes all characters which are not allowed, also from values that are already stored
+        final boolean signed = attributes.numberMin() == null || attributes.numberMin() < 0;
+        final boolean decimal = attributes.numberDecimals() == null || attributes.numberDecimals() > 0;
 
-        /// `true` if [NumberAttributes#numberDecimals] is defined and greater than `0`
-        final var decimal = Optional
-                .ofNullable(attributes.numberDecimals())
-                .map(numberDecimals -> numberDecimals > 0);
-
-        binding.editText.setKeyListener(DigitsKeyListener.getInstance(
-                Locale.getDefault(),
-                signed.orElse(false),
-                decimal.orElse(false)));
+        binding.editText.setKeyListener(DigitsKeyListener.getInstance(Locale.getDefault(), signed, decimal));
 
         binding.editText.setRawInputType(
                 InputType.TYPE_CLASS_NUMBER |
-                signed
-                        .map(s -> EditorInfo.TYPE_NUMBER_FLAG_SIGNED)
-                        .orElse(0) |
-                decimal
-                        .map(d -> EditorInfo.TYPE_NUMBER_FLAG_DECIMAL)
-                        .orElse(0));
+                (signed ? EditorInfo.TYPE_NUMBER_FLAG_SIGNED : 0) |
+                (decimal ? EditorInfo.TYPE_NUMBER_FLAG_DECIMAL : 0));
     }
 
     @Nullable
@@ -104,8 +91,13 @@ public class NumberEditor extends TextEditor {
     @Override
     @Nullable
     public FullData getFullData() {
+        if (isPristine()) {
+            // The displayed number may be rounded
+            return fullData;
+        }
+
         final var attributes = Optional.of(this.attributes);
-        final var min = attributes.map(NumberAttributes::numberMin).orElse(Double.MIN_VALUE);
+        final var min = attributes.map(NumberAttributes::numberMin).orElse(-Double.MAX_VALUE);
         final var max = attributes.map(NumberAttributes::numberMax).orElse(Double.MAX_VALUE);
 
         final var value = Optional
@@ -138,6 +130,18 @@ public class NumberEditor extends TextEditor {
                 .map(Number::doubleValue);
     }
 
+    @NonNull
+    private String formatDouble(double value) {
+        if (attributes.numberDecimals() != null) {
+            return String.format(Locale.getDefault(), "%." + attributes.numberDecimals() + "f", value);
+        }
+
+        final var allDecimals = NumberFormat.getInstance();
+        allDecimals.setGroupingUsed(false);
+        allDecimals.setMaximumFractionDigits(Integer.MAX_VALUE);
+        return allDecimals.format(value);
+    }
+
     @SuppressLint("MissingSuperCall")
     @Override
     public void setFullData(@NonNull FullData fullData) {
@@ -147,10 +151,7 @@ public class NumberEditor extends TextEditor {
                 .of(fullData.getData())
                 .map(Data::getValue)
                 .map(Value::getDoubleValue)
-                .flatMap(doubleValue -> Optional
-                        .ofNullable(attributes.numberDecimals())
-                        .map(decimals -> "%." + decimals + "f")
-                        .map(formatString -> String.format(Locale.getDefault(), formatString, doubleValue)));
+                .map(this::formatDouble);
 
         applyChangesWithoutChangingPristineState(() -> binding.editText.setText(value.orElse(null)));
     }
@@ -207,10 +208,8 @@ public class NumberEditor extends TextEditor {
     }
 
     private NumberFormat getNumberFormat(@NonNull NumberAttributes attributes) {
-        return Optional.of(attributes)
-                .map(NumberAttributes::numberDecimals)
-                .filter(decimals -> decimals > 0)
-                .map(decimals -> NumberFormat.getInstance())
-                .orElseGet(NumberFormat::getIntegerInstance);
+        return attributes.numberDecimals() == null || attributes.numberDecimals() > 0
+                ? NumberFormat.getInstance()
+                : NumberFormat.getIntegerInstance();
     }
 }

@@ -4,3 +4,15 @@ plugins {
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.android.library) apply false
 }
+
+subprojects {
+    plugins.withId('jacoco') {
+        tasks.withType(Test).configureEach {
+            // Robolectric loads the classes on its own, so they don't have a location
+            extensions.configure(JacocoTaskExtension) { jacocoTask ->
+                jacocoTask.includeNoLocationClasses = true
+                jacocoTask.excludes = ['jdk.internal.*']
+            }
+        }
+    }
+}

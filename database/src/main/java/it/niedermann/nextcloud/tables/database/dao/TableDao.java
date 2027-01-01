@@ -126,9 +126,11 @@ public interface TableDao extends GenericDao<Table> {
             @MapColumn(columnName = "remoteId") Long,
             @MapColumn(columnName = "id") Long> getTableRemoteAndLocalIds(long accountId, Collection<Long> remoteIds);
 
+    /// Keeps everything that has not been pushed yet. `NULL NOT IN ()` is true if the server does not have any entries.
     @Query("""
             DELETE FROM `Table`
             WHERE accountId = :accountId
+            AND remoteId IS NOT NULL
             AND remoteId NOT IN (:remoteIds)
             AND viewOnly = 0
             """)
