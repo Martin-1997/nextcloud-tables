@@ -245,7 +245,7 @@ public class LiveSyncTest {
             repository.deleteTable(account, newTable).join();
         }
 
-        final var image = new ImportFile("image.csv", "text/csv", new byte[]{(byte) 0x89, 'P', 'N', 'G', 0, 0, 0, 0});
+        final var image = new ImportFile("image.csv", "text/csv", new byte[]{(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n', 0, 0, 0, 0});
         final var exception = assertThrows(CompletionException.class, () -> repository.getPreview(account, tableRemoteId, image).join());
         assertTrue("The server explains unsupported files", exception.getCause() instanceof RequestRejectedException);
     }
