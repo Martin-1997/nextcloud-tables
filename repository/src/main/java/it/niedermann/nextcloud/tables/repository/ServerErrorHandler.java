@@ -5,6 +5,8 @@ import android.content.Context;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
 import com.nextcloud.android.sso.exceptions.NextcloudHttpRequestFailedException;
 
 import java.io.IOException;
@@ -78,6 +80,32 @@ public class ServerErrorHandler {
             default ->
                     Optional.of(new NextcloudHttpRequestFailedException(context, response.code(), new RuntimeException(msg)));
         };
+    }
+
+    /// The Nextcloud Files app does not pass on the plain body of failed requests but the description of an exception,
+    /// for example `java.lang.IllegalStateException: {"message":"…"}`.
+    ///
+    /// @return the explanation of the server which is meant to be displayed to the user
+    @NonNull
+    public static Optional<String> getServerMessage(@NonNull Response<?> response) {
+        try (final var errorBody = response.errorBody()) {
+            if (errorBody == null) {
+                return Optional.empty();
+            }
+
+            final var content = errorBody.string();
+            final var start = content.indexOf('{');
+            if (start < 0) {
+                return Optional.empty();
+            }
+
+            final var json = JsonParser.parseString(content.substring(start)).getAsJsonObject();
+            final var data = json.has("ocs") ? json.getAsJsonObject("ocs").getAsJsonObject("data") : json;
+            return Optional.of(data.get("message").getAsString()).filter(message -> !message.isBlank());
+        } catch (IOException | JsonParseException | IllegalStateException | NullPointerException |
+                 UnsupportedOperationException | ClassCastException e) {
+            return Optional.empty();
+        }
     }
 
     @NonNull

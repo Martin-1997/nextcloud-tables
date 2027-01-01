@@ -7,14 +7,9 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 
-import com.google.gson.JsonParseException;
-import com.google.gson.JsonParser;
-
-import java.io.IOException;
 import java.net.HttpURLConnection;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -119,7 +114,7 @@ public class ShareRepository {
         }
 
         if (response.code() == HttpURLConnection.HTTP_BAD_REQUEST) {
-            final var message = getMessage(response);
+            final var message = ServerErrorHandler.getServerMessage(response);
             if (message.isPresent()) {
                 throw new CompletionException(new RequestRejectedException(message.get()));
             }
@@ -128,22 +123,5 @@ public class ShareRepository {
         throw new CompletionException(serverErrorHandler
                 .responseToException(response, "Could not access shares", false)
                 .orElseThrow());
-    }
-
-    @NonNull
-    private static Optional<String> getMessage(@NonNull Response<?> response) {
-        try (final var errorBody = response.errorBody()) {
-            if (errorBody == null) {
-                return Optional.empty();
-            }
-            return Optional.of(JsonParser.parseString(errorBody.string())
-                            .getAsJsonObject().getAsJsonObject("ocs")
-                            .getAsJsonObject("data")
-                            .get("message").getAsString())
-                    .filter(message -> !message.isBlank());
-        } catch (IOException | JsonParseException | IllegalStateException | NullPointerException |
-                 UnsupportedOperationException | ClassCastException e) {
-            return Optional.empty();
-        }
     }
 }
